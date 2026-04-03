@@ -1,0 +1,3046 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사물쇼츠 파이프라인 v4 — 손준희 목사</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap');
+:root {
+  --bg:#080b14; --s1:#0e1420; --s2:#141c2e; --s3:#1a2238;
+  --b1:rgba(99,179,237,0.1); --b2:rgba(99,179,237,0.22);
+  --a1:#4f8ef7; --a2:#7c3aed; --a3:#10b981; --a4:#f59e0b; --a5:#ef4444;
+  --t1:#e2e8f0; --t2:#94a3b8; --t3:#475569;
+  --lf:#a78bfa; --sh:#f59e0b;
+  --mono:'JetBrains Mono',monospace; --sans:'Noto Sans KR',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--sans);background:var(--bg);color:var(--t1);min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(79,142,247,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(79,142,247,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+.app{position:relative;z-index:1;max-width:1060px;margin:0 auto;padding:28px 20px;}
+
+/* 헤더 */
+.hdr{text-align:center;margin-bottom:36px;animation:fadeDown .6s ease;}
+.hdr-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(79,142,247,0.1);border:1px solid rgba(79,142,247,0.3);border-radius:100px;padding:5px 14px;font-size:11px;color:var(--a1);font-weight:500;margin-bottom:16px;letter-spacing:.05em;}
+.hdr h1{font-size:clamp(26px,5vw,42px);font-weight:900;line-height:1.15;background:linear-gradient(135deg,#e2e8f0 0%,#4f8ef7 50%,#7c3aed 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:10px;}
+.hdr p{font-size:14px;color:var(--t2);}
+
+/* 통계 */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px;}
+.stat{background:var(--s1);border:1px solid var(--b1);border-radius:14px;padding:14px;text-align:center;animation:fadeUp .5s ease both;}
+.stat-num{font-size:26px;font-weight:900;font-family:var(--mono);color:var(--a1);}
+.stat-label{font-size:10px;color:var(--t3);margin-top:3px;}
+
+/* 카드 */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:18px;padding:24px;margin-bottom:16px;animation:fadeUp .5s ease both;}
+.card-title{font-size:11px;font-weight:600;color:var(--t2);letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:7px;}
+.card-title::before{content:'';width:3px;height:13px;background:var(--a1);border-radius:2px;}
+
+/* 주제 선택 */
+.topic-sel{width:100%;background:var(--s2);border:1px solid var(--b2);border-radius:11px;padding:13px 16px;color:var(--t1);font-family:var(--sans);font-size:14px;font-weight:500;cursor:pointer;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234f8ef7' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;transition:border-color .2s,box-shadow .2s;}
+.topic-sel:focus{border-color:var(--a1);box-shadow:0 0 0 3px rgba(79,142,247,0.12);}
+.topic-sel option{background:#1a2238;}
+
+/* 보고서 자동 생성 표시 */
+.report-auto{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+.report-chip{padding:10px 14px;border-radius:10px;font-size:12px;font-weight:500;}
+.report-chip.free{background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);color:var(--a3);}
+.report-chip.paid{background:rgba(79,142,247,0.08);border:1px solid rgba(79,142,247,0.25);color:var(--a1);}
+.report-chip .rc-title{font-size:13px;font-weight:700;margin-bottom:3px;}
+.report-chip .rc-desc{font-size:10px;opacity:.8;line-height:1.5;}
+
+/* 콘텐츠 타입 탭 */
+.type-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.type-tab{padding:16px;border-radius:14px;border:2px solid var(--b1);background:var(--s2);cursor:pointer;transition:all .2s;text-align:center;}
+.type-tab:hover{border-color:var(--b2);}
+.type-tab.lf.active{border-color:var(--lf);background:rgba(167,139,250,0.08);}
+.type-tab.sh.active{border-color:var(--sh);background:rgba(245,158,11,0.08);}
+.type-tab .tt-icon{font-size:24px;margin-bottom:6px;}
+.type-tab .tt-name{font-size:14px;font-weight:700;color:var(--t1);}
+.type-tab.lf.active .tt-name{color:var(--lf);}
+.type-tab.sh.active .tt-name{color:var(--sh);}
+.type-tab .tt-desc{font-size:11px;color:var(--t3);margin-top:3px;}
+
+/* 콘텐츠 패널 */
+.content-panel{display:none;}
+.content-panel.active{display:block;}
+
+/* 롱폼 설정 */
+.dur-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+.dur-btn{padding:10px 8px;border-radius:10px;border:1px solid var(--b1);background:var(--s2);color:var(--t3);font-family:var(--sans);font-size:11px;font-weight:600;cursor:pointer;text-align:center;transition:all .2s;}
+.dur-btn:hover{border-color:var(--b2);color:var(--t2);}
+.dur-btn.active{border-color:var(--lf);background:rgba(167,139,250,0.12);color:var(--lf);}
+.dur-btn .dn{font-size:17px;font-weight:900;font-family:var(--mono);display:block;margin-bottom:2px;}
+
+/* 롱폼 제작방식 */
+.method-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.method-btn{padding:12px 10px;border-radius:10px;border:1px solid var(--b1);background:var(--s2);color:var(--t3);font-family:var(--sans);font-size:11px;font-weight:600;cursor:pointer;text-align:center;transition:all .2s;}
+.method-btn:hover{border-color:var(--b2);color:var(--t2);}
+.method-btn.active{border-color:var(--lf);background:rgba(167,139,250,0.12);color:var(--lf);}
+.method-btn .mi{font-size:18px;display:block;margin-bottom:4px;}
+
+/* 공통 정보 배너 */
+.info-banner{background:var(--s2);border:1px solid var(--b1);border-radius:10px;padding:11px 14px;font-size:12px;color:var(--t2);line-height:1.6;margin-bottom:14px;}
+.info-banner strong{color:var(--t1);font-weight:600;}
+
+/* 실행 버튼 */
+.run-btn{width:100%;padding:15px;border:none;border-radius:12px;color:white;font-family:var(--sans);font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s,transform .2s;position:relative;overflow:hidden;}
+.run-btn.lf{background:linear-gradient(135deg,var(--lf),#4f8ef7);}
+.run-btn.sh{background:linear-gradient(135deg,var(--sh),#ef4444);}
+.run-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.12) 0%,transparent 100%);}
+.run-btn:hover{opacity:.9;transform:translateY(-1px);}
+.run-btn:active{transform:translateY(0);}
+.run-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin .8s linear infinite;display:none;}
+
+/* 진행 바 */
+.prog-bar{height:3px;background:var(--s3);border-radius:2px;margin-top:14px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:2px;transition:width .5s ease;}
+.lf-fill{background:linear-gradient(90deg,var(--lf),var(--a1));}
+.sh-fill{background:linear-gradient(90deg,var(--sh),var(--a5));}
+
+/* 파이프라인 단계 */
+.pipeline{display:grid;gap:8px;}
+.step{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--s2);border:1px solid var(--b1);border-radius:11px;transition:all .3s;}
+.step.running{border-color:var(--a1);background:rgba(79,142,247,0.05);}
+.step.done{border-color:var(--a3);background:rgba(16,185,129,0.05);}
+.step.warn{border-color:var(--a4);background:rgba(245,158,11,0.05);}
+.step.skip{border-color:var(--b1);opacity:.5;}
+.step-ic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;background:var(--s3);}
+.step.running .step-ic{background:rgba(79,142,247,0.2);animation:pulse 1.5s infinite;}
+.step.done .step-ic{background:rgba(16,185,129,0.2);}
+.step.warn .step-ic{background:rgba(245,158,11,0.2);}
+.step-info{flex:1;}
+.step-name{font-size:13px;font-weight:600;color:var(--t1);}
+.step-desc{font-size:11px;color:var(--t3);margin-top:1px;}
+.step.running .step-desc{color:var(--a1);}
+.step.done .step-desc{color:var(--a3);}
+.step.warn .step-desc{color:var(--a4);}
+.step-st{font-size:10px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;}
+.st-wait{background:rgba(255,255,255,0.05);color:var(--t3);}
+.st-run{background:rgba(79,142,247,0.18);color:var(--a1);}
+.st-ok{background:rgba(16,185,129,0.18);color:var(--a3);}
+.st-key{background:rgba(245,158,11,0.12);color:var(--a4);}
+.st-skip{background:rgba(255,255,255,0.04);color:var(--t3);}
+
+/* 결과 탭 */
+.tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px;}
+.tab{padding:6px 12px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--b1);background:transparent;color:var(--t3);transition:all .2s;font-family:var(--sans);}
+.tab:hover{color:var(--t2);border-color:var(--b2);}
+.tab.active{background:var(--a1);border-color:var(--a1);color:white;}
+.tc{display:none;animation:fadeIn .3s ease;}
+.tc.active{display:block;}
+.result-box{background:var(--s2);border:1px solid var(--b1);border-radius:11px;padding:16px;font-family:var(--mono);font-size:12px;color:var(--t2);line-height:1.8;white-space:pre-wrap;word-break:break-word;max-height:300px;overflow-y:auto;}
+.result-box::-webkit-scrollbar{width:3px;}
+.result-box::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px;}
+.result-empty{text-align:center;padding:32px;color:var(--t3);font-size:12px;}
+
+/* 보고서 결과 탭 */
+.report-tabs{display:flex;gap:6px;margin-bottom:10px;}
+.report-tab{padding:5px 12px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--b1);background:transparent;color:var(--t3);font-family:var(--sans);}
+.report-tab.active.free{border-color:var(--a3);background:rgba(16,185,129,0.12);color:var(--a3);}
+.report-tab.active.paid{border-color:var(--a1);background:rgba(79,142,247,0.12);color:var(--a1);}
+
+/* 가사 그리드 */
+.lyrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.lc{background:var(--s2);border:1px solid var(--b1);border-radius:11px;padding:14px;}
+.lg-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.lg-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;}
+.lg-z{background:rgba(124,58,237,0.18);color:#a78bfa;}
+.lg-m{background:rgba(79,142,247,0.18);color:#93c5fd;}
+.lg-x{background:rgba(16,185,129,0.18);color:#6ee7b7;}
+.lg-s{background:rgba(245,158,11,0.18);color:#fcd34d;}
+.edit-btn{padding:3px 9px;border-radius:6px;background:rgba(79,142,247,0.12);border:1px solid rgba(79,142,247,0.25);color:var(--a1);font-size:10px;font-weight:600;cursor:pointer;font-family:var(--sans);}
+.edit-btn.saving{background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.25);color:var(--a3);}
+.lyrics-text{font-size:11px;color:var(--t2);line-height:1.8;font-family:var(--mono);}
+.lyrics-ta{width:100%;background:var(--s3);border:1px solid var(--a1);border-radius:7px;padding:10px;color:var(--t1);font-family:var(--mono);font-size:11px;line-height:1.8;resize:vertical;min-height:160px;outline:none;display:none;}
+.lyrics-ta.vis{display:block;}
+
+/* 이미지 그리드 */
+.img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;}
+.img-ph{aspect-ratio:9/16;background:var(--s2);border:1px solid var(--b1);border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px;color:var(--t3);}
+.img-ph .cn{font-size:18px;font-weight:900;color:var(--a1);font-family:var(--mono);}
+.img-card{display:flex;flex-direction:column;}
+
+/* 다운로드 버튼 */
+.dl-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;background:rgba(79,142,247,0.1);border:1px solid rgba(79,142,247,0.25);border-radius:7px;color:var(--a1);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--sans);transition:all .2s;margin-top:10px;}
+.dl-btn:hover{background:rgba(79,142,247,0.18);}
+
+/* 비용 패널 */
+.cost-panel{background:var(--s1);border:1px solid var(--b1);border-radius:18px;padding:24px;margin-bottom:16px;}
+.cost-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.ci{background:var(--s2);border:1px solid var(--b1);border-radius:11px;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;}
+.ci-l{display:flex;align-items:center;gap:9px;}
+.ci-ic{font-size:15px;}
+.ci-name{font-size:11px;color:var(--t2);font-weight:500;}
+.ci-unit{font-size:10px;color:var(--t3);margin-top:1px;}
+.ci-price{font-size:12px;font-weight:700;font-family:var(--mono);color:var(--a3);}
+.ci-price.z{color:var(--t3);}
+.cost-total{background:linear-gradient(135deg,rgba(79,142,247,0.08),rgba(124,58,237,0.08));border:1px solid rgba(79,142,247,0.25);border-radius:13px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;}
+.ct-label{font-size:13px;font-weight:600;color:var(--t1);}
+.ct-sub{font-size:10px;color:var(--t3);margin-top:2px;}
+.ct-amount{font-size:26px;font-weight:900;font-family:var(--mono);color:var(--a1);}
+.ct-krw{font-size:11px;color:var(--t3);text-align:right;margin-top:2px;}
+.cost-bar{height:3px;background:var(--s3);border-radius:2px;margin:12px 0 8px;overflow:hidden;}
+.cost-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--a3),var(--a1));transition:width .8s ease;}
+.budget-warn{background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.2);border-radius:9px;padding:9px 12px;font-size:11px;color:var(--a5);margin-top:9px;display:none;}
+
+/* API 키 패널 */
+.api-card .card-title{cursor:pointer;user-select:none;justify-content:space-between;}
+.api-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+.api-item{display:flex;flex-direction:column;gap:5px;}
+.api-label{font-size:10px;font-weight:600;color:var(--t3);letter-spacing:.04em;display:flex;align-items:center;gap:5px;}
+.api-dot{width:7px;height:7px;border-radius:50%;background:var(--t3);}
+.api-dot.ok{background:var(--a3);}
+.api-input{background:var(--s3);border:1px solid var(--b1);border-radius:8px;padding:8px 11px;color:var(--t1);font-family:var(--mono);font-size:11px;outline:none;width:100%;transition:border-color .2s;}
+.api-input:focus{border-color:var(--a1);}
+.api-input.set{border-color:rgba(16,185,129,0.4);}
+.api-save{margin-top:10px;padding:9px 20px;background:rgba(79,142,247,0.12);border:1px solid rgba(79,142,247,0.3);border-radius:8px;color:var(--a1);font-family:var(--sans);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;}
+.api-save:hover{background:rgba(79,142,247,0.2);}
+@media(max-width:640px){.api-grid{grid-template-columns:1fr}}
+
+/* 확인 게이트 */
+.confirm-gate{background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:11px;padding:14px 16px;margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.confirm-msg{font-size:12px;color:var(--a3);font-weight:500;}
+.confirm-btn{padding:8px 20px;background:var(--a3);border:none;border-radius:8px;color:white;font-family:var(--sans);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:opacity .2s;}
+.confirm-btn:hover{opacity:.85;}
+/* 음성 에디터 */
+.voice-editor{display:flex;flex-direction:column;gap:10px;}
+.voice-ta{width:100%;background:var(--s3);border:1px solid var(--b2);border-radius:9px;padding:12px;color:var(--t1);font-family:var(--mono);font-size:11px;line-height:1.8;resize:vertical;min-height:180px;outline:none;}
+.voice-gen-btn{padding:10px 20px;background:linear-gradient(135deg,var(--lf),var(--a1));border:none;border-radius:9px;color:white;font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;align-self:flex-end;transition:opacity .2s;}
+.voice-gen-btn:hover{opacity:.88;}
+/* 대본 모드 토글 */
+.script-mode-bar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.script-mode-btn{padding:7px 16px;border-radius:8px;border:1px solid var(--b2);background:var(--s2);color:var(--t3);font-family:var(--sans);font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;}
+.script-mode-btn.active{border-color:var(--lf);background:rgba(167,139,250,0.12);color:var(--lf);}
+.script-input-area{display:none;flex-direction:column;gap:10px;}
+.script-input-area.visible{display:flex;}
+.script-ext-ta{width:100%;background:var(--s3);border:1px solid var(--b2);border-radius:9px;padding:12px;color:var(--t1);font-family:var(--mono);font-size:11px;line-height:1.8;resize:vertical;min-height:260px;outline:none;}
+.script-ext-ta:focus{border-color:var(--lf);}
+.script-apply-btn{padding:11px 22px;background:linear-gradient(135deg,var(--lf),var(--a1));border:none;border-radius:9px;color:white;font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;align-self:flex-end;transition:opacity .2s;}
+.script-apply-btn:hover{opacity:.88;}
+.script-applied-badge{display:none;padding:4px 10px;border-radius:6px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);color:var(--a3);font-size:11px;font-weight:600;}
+.script-applied-badge.visible{display:inline-block;}
+/* 애니메이션 */
+@keyframes fadeDown{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}.lyrics-grid{grid-template-columns:1fr}.cost-grid{grid-template-columns:1fr}.dur-grid{grid-template-columns:repeat(2,1fr)}.method-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<!-- file:// CORS 경고 배너 -->
+<div id="cors-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9999;background:#b45309;color:white;padding:10px 20px;font-size:13px;font-weight:600;text-align:center;line-height:1.6;">
+  ⚠️ <strong>file:// 프로토콜 감지</strong> — 이미지/영상 API가 CORS로 차단될 수 있습니다.
+  &nbsp;|&nbsp; 해결: <code style="background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:4px;">python -m http.server 8000</code> 실행 후
+  <a href="http://localhost:8000/sajo-pipeline-v4-fixed.html" style="color:#fde68a;font-weight:700;">localhost:8000</a> 으로 접속
+  <button onclick="document.getElementById('cors-banner').style.display='none'" style="margin-left:16px;padding:3px 10px;background:rgba(0,0,0,0.3);border:none;border-radius:4px;color:white;cursor:pointer;">✕</button>
+</div>
+<script>
+if (location.protocol === 'file:') document.getElementById('cors-banner').style.display = 'block';
+</script>
+<div class="app">
+
+<!-- 헤더 -->
+<div class="hdr">
+  <div class="hdr-badge">🎬 손준희 목사 사역 콘텐츠 시스템 v4</div>
+  <h1>사물쇼츠<br>자동화 파이프라인</h1>
+  <p>주제 선택 → 보고서 자동 생성 → 롱폼 또는 쇼츠 파이프라인</p>
+</div>
+
+<!-- API 키 설정 -->
+<div class="card api-card" style="animation-delay:.02s">
+  <!-- 키 모두 입력 시 표시되는 축소 뷰 -->
+  <div id="apiCompact" style="display:none;align-items:center;justify-content:space-between;">
+    <span style="font-size:13px;color:var(--a3);font-weight:600;">✅ API 키 설정 완료</span>
+    <button onclick="openApiPanel()" style="padding:7px 16px;border-radius:8px;border:1px solid var(--b2);background:var(--s2);color:var(--t2);font-family:var(--sans);font-size:12px;font-weight:600;cursor:pointer;">🔑 API KEY 수정</button>
+  </div>
+  <!-- 일반 뷰 -->
+  <div id="apiFull">
+  <div class="card-title" onclick="toggleApiPanel()">
+    🔑 API 키 설정
+    <span id="apiStatusBadge" style="font-size:10px;font-weight:600;padding:2px 9px;border-radius:20px;background:rgba(255,255,255,0.05);color:var(--t3);margin-left:8px;">확인 중...</span>
+    <span id="apiToggleIcon" style="margin-left:auto;color:var(--t3);font-size:11px;">▲</span>
+  </div>
+  <div id="apiPanel">
+    <div class="api-grid">
+      <div class="api-item">
+        <div class="api-label"><span class="api-dot" id="dot-replicate"></span>Replicate (Flux Ultra)</div>
+        <input class="api-input" id="key-replicate" type="password" placeholder="r8_..." oninput="markDirty()">
+      </div>
+      <div class="api-item">
+        <div class="api-label"><span class="api-dot" id="dot-kling" style="display:none"></span>Replicate <span style="font-size:10px;color:var(--a3);font-weight:600;">이미지 + 영상 공용</span></div>
+        <div style="font-size:11px;color:var(--t3);padding:6px 0;">Replicate 키 하나로 이미지(Flux Ultra)와 영상(minimax/video-01-live) 모두 처리됩니다.</div>
+      </div>
+      <div class="api-item">
+        <div class="api-label"><span class="api-dot" id="dot-elevenlabs"></span>ElevenLabs</div>
+        <input class="api-input" id="key-elevenlabs" type="password" placeholder="sk_..." oninput="markDirty()">
+      </div>
+      <div class="api-item">
+        <div class="api-label"><span class="api-dot" id="dot-openai"></span>OpenAI (Whisper)</div>
+        <input class="api-input" id="key-openai" type="password" placeholder="sk-..." oninput="markDirty()">
+      </div>
+      <div class="api-item">
+        <div class="api-label"><span class="api-dot" id="dot-suno"></span>Suno API</div>
+        <input class="api-input" id="key-suno" type="password" placeholder="Token..." oninput="markDirty()">
+      </div>
+      <div class="api-item">
+        <div class="api-label"><span class="api-dot ok"></span>ElevenLabs Voice ID</div>
+        <input class="api-input" id="key-voiceid" type="text" placeholder="Voice ID..." oninput="markDirty()">
+      </div>
+      <div class="api-item" style="grid-column:1/-1;border-top:1px solid var(--b2);padding-top:10px;margin-top:2px;">
+        <div class="api-label"><span class="api-dot" id="dot-claude"></span>Claude API <span style="font-size:10px;color:var(--a3);font-weight:600;">✨ 보고서·대본·가사 AI 생성</span></div>
+        <input class="api-input" id="key-claude" type="password" placeholder="sk-ant-..." oninput="markDirty()">
+      </div>
+      <div class="api-item" style="grid-column:1/-1;border-top:1px solid var(--b2);padding-top:10px;margin-top:2px;">
+        <div class="api-label"><span class="api-dot" id="dot-shotstack"></span>Shotstack <span style="font-size:10px;color:var(--a3);font-weight:600;">최종 영상 합본 (무료)</span> <a href="https://shotstack.io" target="_blank" style="font-size:10px;color:var(--a1);text-decoration:none;">→ 가입</a></div>
+        <input class="api-input" id="key-shotstack" type="password" placeholder="shotstack API Key..." oninput="markDirty()">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button class="api-save" id="apiSaveBtn" onclick="saveKeys()">💾 저장</button>
+      <button onclick="exportKeys()" style="padding:8px 14px;border-radius:8px;border:1px solid var(--b2);background:var(--s2);color:var(--t2);font-family:var(--sans);font-size:12px;font-weight:600;cursor:pointer;" title="키를 클립보드에 복사 — 다른 브라우저/환경에서 붙여넣기">📋 키 내보내기</button>
+      <button onclick="importKeys()" style="padding:8px 14px;border-radius:8px;border:1px solid var(--b2);background:var(--s2);color:var(--t2);font-family:var(--sans);font-size:12px;font-weight:600;cursor:pointer;" title="내보낸 키 JSON을 붙여넣어 복원">📥 키 가져오기</button>
+    </div>
+  </div>
+  </div><!-- /apiFull -->
+</div>
+
+<!-- ① 주제 선택 + 보고서 자동 -->
+<div class="card" style="animation-delay:.05s">
+  <div class="card-title">① 주제 선택</div>
+  <select class="topic-sel" id="topicSel" onchange="onTopicChange()">
+    <option value="1">1주차 — 잠들기 직전, 우리는 왜 핸드폰부터 드는가</option>
+    <option value="2">2주차 — 아침 첫 10분, 왜 하루 전체를 흔드는가</option>
+    <option value="3">3주차 — 남의 삶을 보다 보면, 왜 내 인생이 작아지는가</option>
+    <option value="4">4주차 — 같이 살고 있는데, 왜 함께 살고 있지 않은가</option>
+    <option value="5">5주차 — 쓸데없이 사는 것이 아니라, 지친 마음을 결제하고 있었습니다</option>
+    <option value="6">6주차 — 일하다가도 자꾸 핸드폰을 집는 이유</option>
+    <option value="7">7주차 — 짧은 영상만 보다 보니, 긴 글이 안 읽히는 이유</option>
+    <option value="8">8주차 — 아이에게 핸드폰을 주면 조용해지지만, 왜 더 어려워지는가</option>
+    <option value="9">9주차 — 핸드폰이 외로움을 달래는 것 같지만, 왜 더 외롭게 만드는가</option>
+    <option value="10">10주차 — AI 시대, 핸드폰을 잘 쓰는 사람과 흘려보내는 사람의 차이</option>
+  </select>
+  <div class="report-auto">
+    <div class="report-chip free">
+      <div class="rc-title">🆓 무료 보고서</div>
+      <div class="rc-desc">현상·패턴·구조·실천<br>홈페이지 무료 다운로드</div>
+    </div>
+    <div class="report-chip paid">
+      <div class="rc-title">💎 유료 보고서</div>
+      <div class="rc-desc">4레이어 심화 + 7일 루틴<br>Stripe 결제 전용</div>
+    </div>
+  </div>
+  <div class="info-banner" id="topicInfo" style="margin-top:12px;">주제를 선택하면 보고서가 자동으로 생성됩니다.</div>
+</div>
+
+<!-- 통계 -->
+<div class="stats">
+  <div class="stat" style="animation-delay:.05s"><div class="stat-num">10</div><div class="stat-label">주차 주제</div></div>
+  <div class="stat" style="animation-delay:.1s"><div class="stat-num" id="st-steps">0</div><div class="stat-label">완료 단계</div></div>
+  <div class="stat" style="animation-delay:.15s"><div class="stat-num">4</div><div class="stat-label">세대별 가사</div></div>
+  <div class="stat" style="animation-delay:.2s"><div class="stat-num" id="st-cost">$0</div><div class="stat-label">예상 비용</div></div>
+</div>
+
+<!-- ② 콘텐츠 타입 선택 -->
+<div class="card" style="animation-delay:.1s">
+  <div class="card-title">② 콘텐츠 타입</div>
+  <div class="type-tabs">
+    <div class="type-tab lf active" id="tabLF" onclick="selectType('lf')">
+      <div class="tt-icon">🎬</div>
+      <div class="tt-name">롱폼</div>
+      <div class="tt-desc">5분 · 10분 · 20분 · 20분+</div>
+    </div>
+    <div class="type-tab sh" id="tabSH" onclick="selectType('sh')">
+      <div class="tt-icon">📱</div>
+      <div class="tt-name">쇼츠</div>
+      <div class="tt-desc">45초 · 7컷 · 영상 변환</div>
+    </div>
+  </div>
+
+  <!-- 롱폼 설정 -->
+  <div class="content-panel active" id="panelLF">
+    <div class="card-title" style="margin-bottom:10px;">영상 길이</div>
+    <div class="dur-grid">
+      <button class="dur-btn" id="d5"  onclick="selDur(5)"><span class="dn">5분</span>핵심 요약</button>
+      <button class="dur-btn active" id="d10" onclick="selDur(10)"><span class="dn">10분</span>기본 구성</button>
+      <button class="dur-btn" id="d20" onclick="selDur(20)"><span class="dn">20분</span>심화 분석</button>
+      <button class="dur-btn" id="d30" onclick="selDur(30)"><span class="dn">20분+</span>풀 강의</button>
+    </div>
+    <div class="card-title" style="margin-bottom:10px;">제작 방식</div>
+    <div class="method-grid">
+      <button class="method-btn"        id="m-img"    onclick="selMethod('img')"><span class="mi">🖼️</span>이미지만<br><span style="font-size:10px;font-weight:400">슬라이드쇼·저비용</span></button>
+      <button class="method-btn active" id="m-imgvid" onclick="selMethod('imgvid')"><span class="mi">🖼️+🎬</span>이미지+영상<br><span style="font-size:10px;font-weight:400">균형·추천</span></button>
+      <button class="method-btn"        id="m-vid"    onclick="selMethod('vid')"><span class="mi">🎬</span>영상만<br><span style="font-size:10px;font-weight:400">최고품질·고비용</span></button>
+    </div>
+    <div class="info-banner" id="lfInfo">
+      <strong>10분 · 이미지만</strong> — 대본 1,500자 · 15컷 · 예상 비용 <strong>$1.1~</strong>
+    </div>
+  </div>
+
+  <!-- 쇼츠 설정 -->
+  <div class="content-panel" id="panelSH">
+    <div class="info-banner">
+      <strong>쇼츠 파이프라인</strong> — 45초 고정 · 7컷 · minimax i2v 영상 변환 · 음성 · 자막<br>
+      이미지 → minimax i2v 영상 → ElevenLabs 음성 → Whisper 자막 순서로 자동 실행됩니다.
+    </div>
+  </div>
+</div>
+
+<!-- ③ 실행 -->
+<div class="card" style="animation-delay:.15s">
+  <button class="run-btn lf" id="runBtn" onclick="runPipeline()">
+    <span class="spinner" id="btnSpinner"></span>
+    <span id="btnText">▶ 파이프라인 실행</span>
+  </button>
+  <div class="prog-bar"><div class="prog-fill lf-fill" id="progFill" style="width:0%"></div></div>
+</div>
+
+<!-- ④ 실행 상황 -->
+<div class="card" style="animation-delay:.2s">
+  <div class="card-title">실행 상황</div>
+  <div class="pipeline" id="pipeline">
+    <div class="step" id="s1"><div class="step-ic">📋</div><div class="step-info"><div class="step-name">보고서 생성</div><div class="step-desc">무료 + 유료 보고서 자동 생성</div></div><div class="step-st st-wait">대기</div></div>
+    <div class="step" id="s2"><div class="step-ic">📝</div><div class="step-info"><div class="step-name">대본 생성</div><div class="step-desc">7단 구조 대본 자동 생성</div></div><div class="step-st st-wait">대기</div></div>
+    <div class="step" id="s3"><div class="step-ic">🎨</div><div class="step-info"><div class="step-name">이미지 프롬프트</div><div class="step-desc">컷별 영어 프롬프트 생성</div></div><div class="step-st st-wait">대기</div></div>
+    <div class="step" id="s4"><div class="step-ic">🎵</div><div class="step-info"><div class="step-name">세대별 가사</div><div class="step-desc">Z·밀레니얼·X세대·시니어 은유 가사</div></div><div class="step-st st-wait">대기</div></div>
+    <div class="step" id="s5"><div class="step-ic">🖼️</div><div class="step-info"><div class="step-name">이미지 생성</div><div class="step-desc">Replicate Flux Ultra</div></div><div class="step-st st-key">🔑 API 키 필요</div></div>
+    <div class="step" id="s6"><div class="step-ic">🎬</div><div class="step-info"><div class="step-name">영상 변환</div><div class="step-desc">minimax/video-01-live — Replicate</div></div><div class="step-st st-key">🔑 API 키 필요</div></div>
+    <div class="step" id="s7"><div class="step-ic">🎙️</div><div class="step-info"><div class="step-name">음성 나레이션</div><div class="step-desc">추천 목소리 2개 자동 생성 → 선택</div></div><div class="step-st st-key">🔑 API 키 필요</div></div>
+    <div class="step" id="s8"><div class="step-ic">📝</div><div class="step-info"><div class="step-name">자막 추출</div><div class="step-desc">Whisper API</div></div><div class="step-st st-key">🔑 API 키 필요</div></div>
+    <div class="step" id="s9"><div class="step-ic">🎼</div><div class="step-info"><div class="step-name">음악 생성</div><div class="step-desc">Suno API — 세대별 4곡 (⚠️ 비공식)</div></div><div class="step-st st-key">🔑 API 키 필요</div></div>
+    <div class="step" id="s10"><div class="step-ic">📹</div><div class="step-info"><div class="step-name">최종 합본</div><div class="step-desc">Shotstack — 영상+음성+자막+음악</div></div><div class="step-st st-key">🔑 API 키 필요</div></div>
+  </div>
+</div>
+
+<!-- ⑤ 결과물 -->
+<div class="card" style="animation-delay:.25s">
+  <div class="card-title">결과물</div>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('report',this)">📋 보고서</button>
+    <button class="tab" onclick="showTab('script',this)">📝 대본</button>
+    <button class="tab" onclick="showTab('prompts',this)">🎨 프롬프트</button>
+    <button class="tab" onclick="showTab('lyrics',this)">🎵 가사</button>
+    <button class="tab" onclick="showTab('images',this)">🖼️ 이미지</button>
+    <button class="tab" onclick="showTab('voice',this)">🎙️ 음성</button>
+    <button class="tab" onclick="showTab('video',this)">🎬 영상</button>
+    <button class="tab" onclick="showTab('music',this)">🎼 음악</button>
+    <button class="tab" onclick="showTab('final',this)">📹 최종본</button>
+  </div>
+  <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+    <button id="zipBtn" onclick="downloadZip()" disabled style="padding:7px 16px;border-radius:8px;border:1px solid var(--b2);background:var(--s2);color:var(--t3);font-size:12px;font-weight:600;cursor:not-allowed;opacity:0.5;">📦 전체 다운로드 (ZIP)</button>
+  </div>
+
+  <div class="tc active" id="tc-report">
+    <div class="report-tabs">
+      <button class="report-tab free active" onclick="showReport('free',this)">🆓 무료 보고서</button>
+      <button class="report-tab paid" onclick="showReport('paid',this)">💎 유료 보고서</button>
+    </div>
+    <div class="result-box" id="res-report-free"><div class="result-empty">파이프라인 실행 후 무료 보고서가 표시됩니다.</div></div>
+    <div class="result-box" id="res-report-paid" style="display:none"><div class="result-empty">파이프라인 실행 후 유료 보고서가 표시됩니다.</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="dl-btn" id="dl-rfree" style="display:none" onclick="dlReport('free')">⬇ 무료 보고서</button>
+      <button class="dl-btn" id="dl-rpaid" style="display:none" onclick="dlReport('paid')">⬇ 유료 보고서</button>
+    </div>
+  </div>
+
+  <div class="tc" id="tc-script">
+    <div class="script-mode-bar">
+      <button class="script-mode-btn active" id="smb-auto" onclick="setScriptMode('auto')">🤖 자동 생성</button>
+      <button class="script-mode-btn" id="smb-ext" onclick="setScriptMode('ext')">✏️ 직접 입력</button>
+      <span class="script-applied-badge" id="script-applied-badge">✅ 외부 대본 적용됨</span>
+    </div>
+    <!-- 자동 생성 결과 -->
+    <div id="script-auto-view">
+      <div class="result-box" id="res-script"><div class="result-empty">대본이 여기 표시됩니다.</div></div>
+      <button class="dl-btn" id="dl-script" style="display:none" onclick="dl('script')">⬇ 대본 다운로드</button>
+    </div>
+    <!-- 직접 입력 -->
+    <div class="script-input-area" id="script-ext-view">
+      <div style="font-size:11px;color:var(--t3);line-height:1.6;">외부에서 작성한 대본을 붙여넣으세요. 적용하면 이후 파이프라인(음성·이미지·가사)에서 이 대본을 사용합니다.</div>
+      <textarea class="script-ext-ta" id="scriptExtInput" placeholder="여기에 대본을 붙여넣으세요..."></textarea>
+      <div style="display:flex;align-items:center;gap:10px;justify-content:space-between;">
+        <span id="scriptExtCount" style="font-size:10px;color:var(--t3)">0자</span>
+        <button class="script-apply-btn" onclick="applyExternalScript()">✅ 이 대본 사용</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tc" id="tc-prompts">
+    <div class="result-box" id="res-prompts"><div class="result-empty">이미지 프롬프트가 여기 표시됩니다.</div></div>
+    <button class="dl-btn" id="dl-prompts" style="display:none" onclick="dl('prompts')">⬇ 프롬프트 다운로드</button>
+  </div>
+
+  <div class="tc" id="tc-lyrics">
+    <div id="res-lyrics"><div class="result-empty">세대별 가사가 여기 표시됩니다.</div></div>
+    <button class="dl-btn" id="dl-lyrics" style="display:none" onclick="dl('lyrics')">⬇ 가사 다운로드</button>
+  </div>
+
+  <div class="tc" id="tc-images">
+    <div id="res-images"><div class="result-empty">생성된 이미지가 여기 표시됩니다.</div></div>
+  </div>
+
+  <div class="tc" id="tc-voice"><div class="result-empty">🔑 ElevenLabs API 키 설정 후 음성이 생성됩니다.</div></div>
+  <div class="tc" id="tc-video"><div class="result-empty" id="res-video">🔑 Replicate API 키 설정 후 영상이 생성됩니다 (minimax/video-01-live).</div></div>
+  <div class="tc" id="tc-music">
+    <div style="margin-bottom:10px;padding:10px 14px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:10px;font-size:11px;color:var(--a4);line-height:1.6;">
+      ⚠️ <strong>Suno 음악 생성</strong>은 공식 API가 아닌 서드파티 서비스(apibox.erweima.ai)를 경유합니다. API 키가 해당 서비스 서버를 통과합니다.
+    </div>
+    <div class="result-empty">🔑 Suno API 키 설정 후 음악이 생성됩니다.</div>
+  </div>
+  <div class="tc" id="tc-final">
+    <div id="res-final"><div class="result-empty">파이프라인 완료 후 최종 합본이 여기 표시됩니다.</div></div>
+  </div>
+</div>
+
+<!-- 다음 단계 안내 -->
+<div class="info-banner" style="border-color:rgba(245,158,11,0.4);margin-top:16px;margin-bottom:0;">
+  <strong>📌 다음 단계 안내</strong><br>
+  이 파이프라인은 영상 제작 재료(대본·이미지·음성·자막·음악)를 생성합니다.<br>
+  최종 유튜브 업로드 영상 완성 방법:<br>
+  ① 위 결과물 다운로드 (ZIP) → ② CapCut / Premiere에서 합치기 → ③ YouTube 업로드<br>
+  <span style="color:var(--a3);">또는 Shotstack API 키 입력 시 자동 합본(S10) 가능</span>
+</div>
+
+<!-- ⑥ 비용 계산기 -->
+<div class="cost-panel">
+  <div class="card-title">💰 총 제작 비용</div>
+  <div class="cost-grid">
+    <div class="ci"><div class="ci-l"><span class="ci-ic">🧠</span><div><div class="ci-name">대본·가사·보고서</div><div class="ci-unit">Claude API</div></div></div><div class="ci-price z" id="cc-claude">$0.00</div></div>
+    <div class="ci"><div class="ci-l"><span class="ci-ic">🖼️</span><div><div class="ci-name">이미지 생성</div><div class="ci-unit">Flux Ultra (컷당 $0.06)</div></div></div><div class="ci-price z" id="cc-image">$0.00</div></div>
+    <div class="ci"><div class="ci-l"><span class="ci-ic">🎬</span><div><div class="ci-name">영상 변환</div><div class="ci-unit">minimax/video-01-live — Replicate (클립당 ~$0.04)</div></div></div><div class="ci-price z" id="cc-video">$0.00</div></div>
+    <div class="ci"><div class="ci-l"><span class="ci-ic">🎙️</span><div><div class="ci-name">음성 나레이션</div><div class="ci-unit">ElevenLabs (분당 $0.09)</div></div></div><div class="ci-price z" id="cc-voice">$0.00</div></div>
+    <div class="ci"><div class="ci-l"><span class="ci-ic">🎼</span><div><div class="ci-name">음악 생성</div><div class="ci-unit">Suno (곡당 $0.05)</div></div></div><div class="ci-price z" id="cc-music">$0.00</div></div>
+    <div class="ci"><div class="ci-l"><span class="ci-ic">📝</span><div><div class="ci-name">자막 추출</div><div class="ci-unit">Whisper (분당 $0.006)</div></div></div><div class="ci-price z" id="cc-sub">$0.00</div></div>
+  </div>
+  <div class="cost-bar"><div class="cost-bar-fill" id="costBar" style="width:0%"></div></div>
+  <div class="cost-total">
+    <div><div class="ct-label">총 제작 비용</div><div class="ct-sub" id="ct-sub">파이프라인 실행 후 계산됩니다</div></div>
+    <div><div class="ct-amount" id="ct-total">$0.00</div><div class="ct-krw" id="ct-krw"></div></div>
+  </div>
+  <div class="budget-warn" id="budgetWarn">⚠️ 예상 비용이 $5를 초과합니다. 영상 길이나 제작 방식을 조정해보세요.</div>
+</div>
+
+</div><!-- .app -->
+
+<script>
+// ============================================================
+// 데이터 — topics.json 로드 (실패 시 내장 데이터 사용)
+// ============================================================
+let TOPICS = {
+  1:{title:"잠들기 직전, 우리는 왜 핸드폰부터 드는가",character:"배터리 박 씨",emotion:"무너짐·체념",scene:"침대 위, 밤 11시, 충전기 손에 닿는 거리인데 유튜브를 켠다",loss:"내일의 컨디션",problem:"피로 + 즉시 자극 + 감정 회피의 결합",action:"충전기를 침대 밖으로 옮기기",declaration:"밤을 지키지 못하면 내일이 자꾸 흔들립니다",report:"7일 야간 전환 루틴과 수면 패턴 진단표"},
+  2:{title:"아침 첫 10분, 왜 하루 전체를 흔드는가",character:"알람 씨",emotion:"조급함·주도권 상실",scene:"눈 뜨자마자 알람 끄고 바로 유튜브·카톡 확인",loss:"하루의 집중력과 주도권",problem:"무방비한 아침 + 외부 자극이 먼저 들어오는 구조",action:"눈 뜬 후 첫 10분 비행기 모드 유지",declaration:"아침 첫 10분이 무너지면 하루 전체가 남의 속도로 흘러갑니다",report:"아침 루틴 체크리스트와 7일 전환표"},
+  3:{title:"남의 삶을 보다 보면, 왜 내 인생이 작아지는가",character:"피드 씨",emotion:"초라함·불안",scene:"SNS 스크롤 후 갑자기 내 삶이 초라해지는 느낌",loss:"자기 인생의 기준과 속도",problem:"비교가 멈추지 않도록 설계된 플랫폼 구조",action:"비교를 자극하는 계정 3개 정리",declaration:"남의 하이라이트가 내 인생의 기준이 되면 안 됩니다",report:"비교 감정 진단표와 SNS 감정 방어 루틴"},
+  4:{title:"같이 살고 있는데, 왜 함께 살고 있지 않은가",character:"화면 씨",emotion:"단절·무력감",scene:"한 식탁에 앉아 있는데 모두 각자 화면 보는 저녁",loss:"가족이 함께 머무는 장면",problem:"대화보다 자극이 더 쉽게 들어오는 생활 구조",action:"식탁 20분 무폰 규칙",declaration:"집이 조용한 것이 평화는 아닙니다",report:"가족 디지털 규칙표와 식탁 대화 질문 카드"},
+  5:{title:"쓸데없이 사는 것이 아니라, 지친 마음을 결제하고 있었습니다",character:"알림 씨",emotion:"후회·허탈",scene:"밤에 누워서 할인 알림 보고 충동 결제",loss:"통장과 소비 자율성",problem:"피로·보상심리·알림이 결제 버튼과 너무 가까운 구조",action:"쇼핑앱 알림 끄기 + 24시간 유예 규칙",declaration:"편리함은 공짜가 아닙니다",report:"소비 트리거 점검표와 7일 디지털 지출 전환 루틴"},
+  6:{title:"일하다가도 자꾸 핸드폰을 집는 이유",character:"진동 씨",emotion:"불안·회피",scene:"업무 중 집중하다가 자꾸 핸드폰 확인",loss:"집중력과 업무 생산성",problem:"불안 완화 + 자극 탐색 + 틈새 회피의 결합",action:"업무 시간 핸드폰 다른 방 두기",declaration:"당신은 게으른 것이 아닙니다. 계속 끊기고 있는 것입니다",report:"방해 차단 환경 설계와 생산성 루틴"},
+  7:{title:"짧은 영상만 보다 보니, 긴 글이 안 읽히는 이유",character:"자동재생 씨",emotion:"아쉬움·각성",scene:"책이나 긴 글을 읽으려 하는데 집중이 안 됨",loss:"깊이 읽는 힘과 사고력",problem:"쇼츠 소비가 뇌를 끊어 읽기에 익숙하게 만드는 구조",action:"하루 10분 종이책 읽기 시작",declaration:"집중력이 사라진 것이 아니라 끊어 읽기에 길들여진 것입니다",report:"깊이 읽기 회복 훈련표와 집중 재훈련법"},
+  8:{title:"아이에게 핸드폰을 주면 조용해지지만, 왜 더 어려워지는가",character:"유튜브 씨",emotion:"죄책감·무력감",scene:"아이가 떼쓸 때 핸드폰 쥐어주는 부모",loss:"아이의 전환 능력과 감정 조절력",problem:"즉각적 진정 도구로서 스크린 의존 구조",action:"핸드폰 대신 전환 활동 3개 준비해두기",declaration:"아이를 이기려 하지 마십시오. 장면을 바꾸십시오",report:"연령별 위험 신호와 전환 루틴 설계"},
+  9:{title:"핸드폰이 외로움을 달래는 것 같지만, 왜 더 외롭게 만드는가",character:"무음 씨",emotion:"외로움·공허",scene:"외로울 때 SNS·유튜브로 시간 보내고 더 공허해지는 밤",loss:"진짜 연결과 정서적 회복",problem:"접속이 외로움을 잠깐 완화하지만 깊은 연결을 대신 못 하는 구조",action:"핸드폰 대신 한 사람에게 먼저 연락하기",declaration:"핸드폰은 위로처럼 보이지만 때로는 지연 장치입니다",report:"외로움-접속 루프 분석과 감정 루틴 설계"},
+  10:{title:"AI 시대, 핸드폰을 잘 쓰는 사람과 흘려보내는 사람의 차이",character:"메모앱 씨",emotion:"가능성·희망",scene:"같은 핸드폰을 써도 누군가는 쌓고 누군가는 흘려보냄",loss:"시간과 정보 축적의 기회",problem:"소비형 사용과 생산형 사용의 차이를 인식 못 하는 구조",action:"오늘부터 메모 앱에 하루 한 줄 기록 시작",declaration:"많이 보는 것과 잘 쓰는 것은 다릅니다",report:"생산형 핸드폰 사용법과 개인 지식 관리 루틴"}
+};
+
+// 가사 DB (1주차만 — 나머지는 동적 생성)
+const LYRICS = {
+  1:{
+    Z:`[Verse 1]\n불 꺼진 방에 빛만 남아있어\n잠깐이라 했는데 별이 세 개 더 떴어\n눈은 감겨도 손은 놓질 못해\n오늘도 밤이 나를 삼키고 있어\n\n[Chorus]\n강은 흘러가는 곳으로 흘러\n막으려 할수록 더 빠르게 흘러\n충전은 너인데 왜 나는 비워져\n밤이 깊을수록 내일이 멀어져\n\n[Bridge]\n작은 불씨 하나 끄는 것처럼\n그냥 내려놓아 오늘은 여기까지\n강물도 쉬는 곳이 있잖아\n나도 잠시 멈춰도 괜찮아`,
+    millennial:`[Verse 1]\n시계는 자정을 넘어서고 있는데\n나는 아직 어젯밤 문턱에 서 있어\n내일을 열겠다 했던 열쇠가\n손바닥 안에서 차갑게 식어가\n\n[Chorus]\n문은 여기 있는데 왜 못 나가\n빛은 저기 있는데 왜 안 보여\n쉬는 줄 알았는데 흘러가고 있어\n내일의 나에게 미안해지는 밤\n\n[Bridge]\n문 하나만 닫으면 돼\n거창한 게 아니야\n오늘 밤 딱 하나\n침대 옆 빛 하나만 꺼봐`,
+    xgen:`[Verse 1]\n광야 같은 밤이 또 찾아와\n손에 든 빛이 나를 이끌고 있어\n쉬어야 할 자리를 잊은 채로\n새벽 이슬이 맺힐 때까지 헤맸어\n\n[Chorus]\n샘물이 있는 곳을 알면서도\n메마른 길을 자꾸 걷는 이유가\n주님 그것이 저의 연약함입니다\n오늘 밤 이 손을 내려놓게 하소서\n\n[Bridge]\n광야에도 새벽은 오고\n메마른 땅에도 이슬은 내려\n오늘 밤 두 손을 펴고\n주님께 이 밤을 맡깁니다`,
+    senior:`[Verse 1]\n노을이 지면 생각나는 것들\n젊은 날에도 밤은 이렇게 깊었지\n그때는 별을 보며 잠들었는데\n이제는 작은 빛 하나가 잠을 빼앗네\n\n[Chorus]\n바람이 쉬는 곳이 있듯이\n내 마음도 쉬는 곳이 있어야지\n그 작은 빛 내려놓고 나면\n오래된 편안함이 찾아올 거야\n\n[Bridge]\n옛길도 처음엔 낯설었지\n그래도 걷다 보면 익숙해지더라\n오늘 밤 작은 것 하나만\n내일 아침 해가 뜨면 알게 될 거야`
+  }
+};
+
+// ============================================================
+// 유틸
+// ============================================================
+const delay = ms => new Promise(r => setTimeout(r, ms));
+
+// ============================================================
+// API 키 관리
+// ============================================================
+const KEY_NAMES = ['replicate','kling','elevenlabs','openai','suno','voiceid','claude','shotstack'];
+let keys = {};
+let apiDirty = false;
+
+function loadKeys() {
+  try { keys = JSON.parse(localStorage.getItem('sajo_keys') || '{}'); } catch(e){ keys={}; }
+  KEY_NAMES.forEach(k => {
+    const el = document.getElementById('key-'+k);
+    if (el && keys[k]) { el.value = keys[k]; el.classList.add('set'); }
+  });
+  updateApiStatus();
+  updateStepBadges(); // 페이지 로드 시 저장된 키 기반으로 뱃지 업데이트
+}
+
+function saveKeys() {
+  if (!localStorage.getItem('sajo_security_warned')) {
+    alert('⚠️ 보안 안내\n\nAPI 키가 이 브라우저에 저장됩니다.\n공유 PC나 타인의 컴퓨터에서는 사용 후 반드시\n[API KEY 수정] 버튼으로 키를 삭제해 주세요.');
+    localStorage.setItem('sajo_security_warned', '1');
+  }
+  KEY_NAMES.forEach(k => {
+    const el = document.getElementById('key-'+k);
+    if (el) { keys[k] = el.value.trim(); el.classList.toggle('set', !!el.value.trim()); }
+  });
+  localStorage.setItem('sajo_keys', JSON.stringify(keys));
+  apiDirty = false;
+  const btn = document.getElementById('apiSaveBtn');
+  btn.textContent = '✅ 저장됨';
+  setTimeout(()=>{ btn.textContent='💾 저장'; }, 1500);
+  updateApiStatus();
+  updateStepBadges();
+}
+
+function markDirty() { apiDirty = true; document.getElementById('apiSaveBtn').textContent = '💾 저장 (미저장)'; }
+
+function exportKeys() {
+  const json = JSON.stringify(keys, null, 2);
+  navigator.clipboard.writeText(json).then(() => {
+    alert('✅ 키가 클립보드에 복사됐습니다!\n\n다른 브라우저나 localhost 환경에서\n[키 가져오기] 버튼을 눌러 붙여넣으세요.');
+  }).catch(() => {
+    // clipboard API 실패 시 prompt로 표시
+    prompt('아래 JSON을 복사하세요:', json);
+  });
+}
+
+function importKeys() {
+  const json = prompt('이전에 내보낸 키 JSON을 붙여넣으세요:');
+  if (!json) return;
+  try {
+    const parsed = JSON.parse(json);
+    KEY_NAMES.forEach(k => {
+      if (parsed[k]) {
+        keys[k] = parsed[k];
+        const el = document.getElementById('key-'+k);
+        if (el) { el.value = parsed[k]; el.classList.add('set'); }
+      }
+    });
+    localStorage.setItem('sajo_keys', JSON.stringify(keys));
+    updateApiStatus();
+    updateStepBadges();
+    alert('✅ 키 가져오기 완료! 저장됐습니다.');
+  } catch(e) {
+    alert('❌ JSON 형식 오류. 내보내기로 복사한 텍스트를 그대로 붙여넣으세요.');
+  }
+}
+
+function toggleApiPanel() {
+  const p = document.getElementById('apiPanel');
+  const icon = document.getElementById('apiToggleIcon');
+  const open = p.style.display === 'none';
+  p.style.display = open ? 'block' : 'none';
+  icon.textContent = open ? '▲' : '▼';
+}
+
+function updateApiStatus() {
+  const set = KEY_NAMES.filter(k => k !== 'voiceid' && k !== 'claude' && k !== 'shotstack' && keys[k]);
+  const total = KEY_NAMES.length - 3; // voiceid, claude, shotstack 제외
+  const allSet = set.length === total;
+  const badge = document.getElementById('apiStatusBadge');
+  badge.textContent = `${set.length}/${total} 설정됨`;
+  badge.style.background = allSet ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.12)';
+  badge.style.color = allSet ? 'var(--a3)' : 'var(--a4)';
+  KEY_NAMES.forEach(k => {
+    const dot = document.getElementById('dot-'+k);
+    if (dot) dot.className = 'api-dot' + (keys[k] ? ' ok' : '');
+  });
+  // 모두 입력 시 축소 뷰로 전환
+  const compact = document.getElementById('apiCompact');
+  const full = document.getElementById('apiFull');
+  if (allSet) {
+    compact.style.display = 'flex';
+    full.style.display = 'none';
+  } else {
+    compact.style.display = 'none';
+    full.style.display = 'block';
+  }
+}
+
+function openApiPanel() {
+  document.getElementById('apiCompact').style.display = 'none';
+  document.getElementById('apiFull').style.display = 'block';
+  document.getElementById('apiPanel').style.display = 'block';
+  document.getElementById('apiToggleIcon').textContent = '▲';
+}
+
+function updateStepBadges() {
+  const map = {5: !!keys.replicate, 6: !!keys.replicate, 7: !!keys.elevenlabs, 8: !!keys.openai, 9: !!keys.suno, 10: !!keys.shotstack};
+  Object.entries(map).forEach(([id, hasKey]) => {
+    const el = document.getElementById('s'+id);
+    if (!el) return;
+    const st = el.querySelector('.step-st');
+    if (st && st.textContent.includes('API 키')) {
+      st.textContent = hasKey ? '✅ 준비됨' : '🔑 API 키 필요';
+      st.className = 'step-st ' + (hasKey ? 'st-ok' : 'st-key');
+    }
+  });
+}
+
+// ============================================================
+// 실제 API 호출
+// ============================================================
+
+// ============================================================
+// Claude API 호출
+// ============================================================
+async function callClaude(systemPrompt, userPrompt, maxTokens = 4096) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'x-api-key': keys.claude,
+      'anthropic-version': '2023-06-01',
+      'content-type': 'application/json',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-5',
+      max_tokens: maxTokens,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userPrompt }]
+    })
+  });
+  if (!res.ok) { const e = await res.json(); throw new Error(e.error?.message || `Claude ${res.status}`); }
+  const data = await res.json();
+  return data.content?.[0]?.text || '';
+}
+
+function replicateOutput(output) {
+  // Replicate output이 array일 수도 있고 string URL일 수도 있음
+  if (!output) return null;
+  if (Array.isArray(output)) return output[0] || null;
+  if (typeof output === 'string') return output;
+  return null;
+}
+
+// Pollinations.ai 무료 폴백 — API 키 불필요, file:// CORS 없음
+async function callPollinationsImage(prompt) {
+  const encoded = encodeURIComponent(prompt.slice(0, 400));
+  const url = `https://image.pollinations.ai/prompt/${encoded}?width=576&height=1024&model=flux&nologo=true&seed=${Date.now()}`;
+  // URL만 반환 — 로드 검증 없이 <img src>로 직접 표시
+  // (Image() 로드 검증은 file:// 환경에서 오류를 유발하므로 제거)
+  await delay(2000); // Pollinations 서버 요청 시작 대기
+  return url;
+}
+
+async function callFluxUltra(prompt) {
+  // 1차: Replicate Flux Ultra 시도
+  try {
+    const REPL_URL = 'https://api.replicate.com/v1/models/black-forest-labs/flux-1.1-pro-ultra/predictions';
+    const res = await fetch(REPL_URL, {
+      method: 'POST',
+      mode: 'cors',
+      credentials: 'omit',
+      headers: { 'Authorization': `Bearer ${keys.replicate}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ input: { prompt, aspect_ratio: '9:16', output_format: 'webp' } })
+    });
+    if (!res.ok) { const err = await res.text(); throw new Error(`Replicate ${res.status}: ${err.slice(0,100)}`); }
+    const data = await res.json();
+    if (data.status === 'succeeded') return replicateOutput(data.output);
+    if (data.id) return await pollReplicate(data.id);
+    if (data.error) throw new Error('Replicate 오류: ' + data.error);
+    return replicateOutput(data.output);
+  } catch(e) {
+    // Replicate 실패(CORS·402·401·timeout 등) → Pollinations.ai 무료 폴백
+    console.warn('Replicate 실패, Pollinations 폴백:', e.message.slice(0,60));
+    return await callPollinationsImage(prompt);
+  }
+}
+
+async function pollReplicate(id, maxTries = 60, interval = 3000) {
+  // 이미지: 60×3s=3분, 영상: 120×5s=10분(callReplicateVideo에서 overrideMaxTries 사용)
+  for (let i = 0; i < maxTries; i++) {
+    await delay(interval);
+    const res = await fetch(`https://api.replicate.com/v1/predictions/${id}`, {
+      mode: 'cors',
+      credentials: 'omit',
+      headers: { 'Authorization': `Bearer ${keys.replicate}` }
+    });
+    const data = await res.json();
+    if (data.status === 'succeeded') return replicateOutput(data.output);
+    if (data.status === 'failed') throw new Error('Replicate 생성 실패: ' + (data.error || '알 수 없음'));
+  }
+  throw new Error('Replicate 타임아웃 (최대 대기 시간 초과)');
+}
+
+async function callElevenLabs(text, overrideVoiceId = null) {
+  const voiceId = overrideVoiceId || (keys.voiceid || '').trim() || 'pNInz6obpgDQGcFmaJgB';
+  const apiKey = (keys.elevenlabs || '').trim();
+  if (!apiKey) throw new Error('ElevenLabs API 키가 설정되지 않았습니다');
+  const clean = text.replace(/━+[^\n]*/g,'').replace(/\[.*?\]/g,'').replace(/\n{3,}/g,'\n\n').trim();
+  const CHUNK = 2000;
+  const MAX_CHUNKS = 5;
+  const chunks = [];
+  for (let i = 0; i < clean.length && chunks.length < MAX_CHUNKS; i += CHUNK) {
+    chunks.push(clean.slice(i, i + CHUNK));
+  }
+  const exceeded = clean.length > CHUNK * MAX_CHUNKS;
+  const urls = [];
+  for (const chunk of chunks) {
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+      method: 'POST',
+      headers: { 'xi-api-key': apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: chunk, model_id: 'eleven_multilingual_v2', voice_settings: { stability: 0.5, similarity_boost: 0.75 } })
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      const errStr = JSON.stringify(errData);
+      if (errStr.includes('quota_exceeded')) throw new Error('quota_exceeded: ElevenLabs 월 사용량 초과');
+      if (res.status === 401 || errStr.includes('invalid_api_key')) throw new Error('invalid_api_key: ElevenLabs API 키가 유효하지 않습니다');
+      throw new Error(`ElevenLabs ${res.status}: ${(errData?.detail?.message || errStr).slice(0,80)}`);
+    }
+    const blob = await res.blob();
+    urls.push(URL.createObjectURL(blob));
+  }
+  return { urls, exceeded };
+}
+
+// 확인 게이트 — 해당 탭으로 이동하고 버튼 클릭 대기
+const _gateResolvers = {};
+function waitConfirm(tabId, message) {
+  return new Promise(resolve => {
+    const gateId = 'gate_' + Date.now();
+    _gateResolvers[gateId] = resolve;
+
+    // 해당 탭 활성화
+    const tabLabels = {'tc-report':'보고서','tc-script':'대본'};
+    document.querySelectorAll('.tc').forEach(e => e.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(e => {
+      e.classList.remove('active');
+      if (tabLabels[tabId] && e.textContent.includes(tabLabels[tabId])) e.classList.add('active');
+    });
+    document.getElementById(tabId).classList.add('active');
+
+    // 기존 게이트 제거
+    document.querySelectorAll('.confirm-gate').forEach(g => g.remove());
+
+    // 게이트 배너 삽입
+    const gate = document.createElement('div');
+    gate.className = 'confirm-gate';
+    gate.id = gateId;
+    gate.innerHTML = `<span class="confirm-msg">✏️ ${message}</span>
+      <button class="confirm-btn" id="gbtn_${gateId}">✅ 확인 완료 → 다음 단계</button>`;
+    document.getElementById(tabId).appendChild(gate);
+    gate.scrollIntoView({behavior:'smooth', block:'nearest'});
+
+    document.getElementById('gbtn_' + gateId).addEventListener('click', function() {
+      gate.remove();
+      const r = _gateResolvers[gateId];
+      delete _gateResolvers[gateId];
+      if (r) r();
+    });
+  });
+}
+
+// 대본 모드 전환
+function setScriptMode(mode) {
+  const isExt = mode === 'ext';
+  document.getElementById('smb-auto').classList.toggle('active', !isExt);
+  document.getElementById('smb-ext').classList.toggle('active', isExt);
+  document.getElementById('script-auto-view').style.display = isExt ? 'none' : 'block';
+  document.getElementById('script-ext-view').classList.toggle('visible', isExt);
+  if (isExt) {
+    const ta = document.getElementById('scriptExtInput');
+    // 이미 자동 생성된 대본이 있으면 채워줌 (편집 기준점)
+    if (!ta.value && state.results.script) ta.value = state.results.script;
+    ta.addEventListener('input', function() {
+      document.getElementById('scriptExtCount').textContent = this.value.length + '자';
+    });
+    document.getElementById('scriptExtCount').textContent = ta.value.length + '자';
+  }
+}
+
+// 외부 대본 적용
+function applyExternalScript() {
+  const text = document.getElementById('scriptExtInput').value.trim();
+  if (!text) { alert('대본을 입력하세요.'); return; }
+  state.results.script = text;
+  // 자동 생성 뷰에도 반영
+  document.getElementById('res-script').textContent = text;
+  document.getElementById('dl-script').style.display = 'inline-flex';
+  // 배지 표시
+  document.getElementById('script-applied-badge').classList.add('visible');
+  // 자동 모드로 전환해서 결과 보여주기
+  setScriptMode('auto');
+  // 음성 에디터도 갱신
+  setupVoiceEditor(text);
+}
+
+// 추천 목소리 프리셋
+const VOICE_PRESETS = [
+  { id: 'onwK4e9ZLuTAKqWW03F9', name: '권위 있는 설교자', desc: '깊고 안정적인 남성 목소리 — 설교·강의에 최적', icon: '🎤' },
+  { id: 'pNInz6obpgDQGcFmaJgB', name: '따뜻한 나레이터',  desc: '부드럽고 신뢰감 있는 목소리 — 상담·묵상에 최적', icon: '🌿' },
+];
+
+// 음성 에디터 탭 준비 + 추천 2개 자동 생성
+function setupVoiceEditor(scriptText) {
+  const clean = scriptText.replace(/━+[^\n]*/g,'').replace(/\[.*?\]/g,'').replace(/\n{3,}/g,'\n\n').trim();
+  const hasClone = !!keys.voiceid;
+  const VOICE_CHUNK = 2000, VOICE_MAX = 5;
+  const voiceText = clean.slice(0, VOICE_CHUNK * VOICE_MAX); // 최대 10,000자
+  const totalChars = clean.length;
+  const partCount = Math.min(VOICE_MAX, Math.ceil(voiceText.length / VOICE_CHUNK));
+  const charInfo = totalChars > VOICE_CHUNK
+    ? `${totalChars.toLocaleString()}자 → <strong style="color:var(--a1)">${partCount}파트</strong>로 분할 생성`
+    : `${totalChars.toLocaleString()}자 · 1파트`;
+  document.getElementById('tc-voice').innerHTML = `
+    <div class="voice-editor">
+      <div style="font-size:11px;color:var(--t3);margin-bottom:12px;">
+        전체 대본을 청크 단위로 분할하여 음성을 생성합니다 (${charInfo}). 들어보고 선택하세요.
+        ${totalChars > VOICE_CHUNK * VOICE_MAX ? `<br><span style="color:var(--a4);">⚠️ ${totalChars.toLocaleString()}자 중 앞 10,000자만 생성됩니다.</span>` : ''}
+      </div>
+      <textarea class="voice-ta" id="voiceText" style="max-height:120px;">${voiceText}</textarea>
+      <div style="display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:6px;margin-bottom:14px;">
+        <span id="voiceCharCount" style="font-size:10px;color:var(--t3)">${voiceText.length.toLocaleString()}자 · ${partCount}파트</span>
+        <button class="voice-gen-btn" id="voiceGenBtn" onclick="generateVoiceRecommendations()">🔄 다시 생성</button>
+      </div>
+      <div id="voiceRecommend" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;"></div>
+      ${hasClone ? `
+      <div style="margin-top:14px;padding:12px;background:rgba(167,139,250,0.06);border:1px solid rgba(167,139,250,0.2);border-radius:10px;">
+        <div style="font-size:12px;font-weight:600;color:var(--lf);margin-bottom:8px;">✨ 내 클론 보이스</div>
+        <div style="font-size:11px;color:var(--t2);margin-bottom:8px;">Voice ID: <span style="color:var(--lf);font-family:var(--mono);font-size:10px;">${keys.voiceid}</span></div>
+        <div id="cloneVoiceResult" style="margin-bottom:8px;"><div style="font-size:11px;color:var(--t3);">생성 중...</div></div>
+        <button onclick="selectVoice('clone','${keys.voiceid}','내 클론 보이스')" style="padding:6px 14px;background:var(--lf);border:none;border-radius:8px;color:white;font-size:12px;font-weight:600;cursor:pointer;">✓ 클론 보이스 선택</button>
+      </div>` : ''}
+      <div id="voiceSelected" style="display:none;margin-top:12px;padding:10px 14px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);border-radius:10px;font-size:12px;color:var(--a3);font-weight:600;"></div>
+      <button onclick="generateVoiceRecommendations()" style="margin-top:12px;padding:9px 20px;background:linear-gradient(135deg,var(--lf),var(--a1));border:none;border-radius:9px;color:white;font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;align-self:flex-start;transition:opacity .2s;">🔄 전체 재생성</button>
+    </div>`;
+  document.getElementById('voiceText').addEventListener('input', function(){
+    const len = this.value.length;
+    const parts = Math.min(5, Math.max(1, Math.ceil(len / 2000)));
+    document.getElementById('voiceCharCount').textContent = `${len.toLocaleString()}자 · ${parts}파트`;
+  });
+  if (keys.elevenlabs) generateVoiceRecommendations();
+}
+
+function selectVoice(presetIdx, voiceId, name, audioUrl) {
+  // 선택된 보이스 ID 저장
+  state.selectedVoiceId = voiceId;
+  state.selectedVoiceName = name;
+  if (audioUrl) state.generatedVoiceUrl = audioUrl;
+  const sel = document.getElementById('voiceSelected');
+  if (sel) { sel.style.display = 'block'; sel.textContent = `✅ 선택됨: ${name}`; }
+  // 버튼 시각 피드백
+  document.querySelectorAll('.voice-select-btn').forEach(b => {
+    b.textContent = '✓ 선택'; b.style.background = 'var(--s3)'; b.style.color = 'var(--t2)';
+  });
+  const btn = document.getElementById(`vsb-${presetIdx}`);
+  if (btn) { btn.textContent = '✅ 선택됨'; btn.style.background = 'var(--a3)'; btn.style.color = 'white'; }
+}
+
+async function generateVoiceRecommendations() {
+  const text = document.getElementById('voiceText')?.value;
+  if (!text) return;
+  if (!keys.elevenlabs) {
+    document.getElementById('voiceRecommend').innerHTML = '<div style="grid-column:1/-1;color:var(--a4);font-size:11px;">🔑 ElevenLabs API 키를 설정하세요.</div>';
+    return;
+  }
+  const btn = document.getElementById('voiceGenBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '생성 중...'; }
+
+  // 추천 카드 초기화
+  const grid = document.getElementById('voiceRecommend');
+  grid.innerHTML = VOICE_PRESETS.map((p,i) => `
+    <div style="background:var(--s2);border:1px solid var(--b2);border-radius:12px;padding:14px;">
+      <div style="font-size:11px;font-weight:700;color:var(--t1);margin-bottom:3px;">${p.icon} ${p.name}</div>
+      <div style="font-size:10px;color:var(--t3);margin-bottom:10px;line-height:1.5;">${p.desc}</div>
+      <div id="vr-audio-${i}" style="font-size:11px;color:var(--t3);">🎵 생성 중...</div>
+      <button id="vsb-${i}" class="voice-select-btn" onclick="selectVoice(${i},'${p.id}','${p.name}')" disabled
+        style="margin-top:10px;width:100%;padding:7px;background:var(--s3);border:none;border-radius:8px;color:var(--t3);font-size:12px;font-weight:600;cursor:not-allowed;">⏳ 생성 중</button>
+    </div>`).join('');
+
+  // 두 목소리 병렬 생성
+  const results = await Promise.allSettled(
+    VOICE_PRESETS.map(p => callElevenLabs(text, p.id))
+  );
+
+  results.forEach((r, i) => {
+    const audioDiv = document.getElementById(`vr-audio-${i}`);
+    const selectBtn = document.getElementById(`vsb-${i}`);
+    if (r.status === 'fulfilled') {
+      const result = r.value;
+      const audioUrls = result.urls;
+      const exceeded = result.exceeded;
+      let audioHtml = audioUrls.map((u, pi) => `
+        <div style="margin-bottom:8px;">
+          <div style="font-size:10px;color:var(--t3);margin-bottom:4px;">파트 ${pi+1}</div>
+          <audio controls src="${u}" style="width:100%;height:32px;"></audio>
+        </div>`).join('');
+      if (exceeded) audioHtml += `<div style="font-size:11px;color:var(--a4);margin-top:6px;">⚠️ 대본이 길어 앞 10,000자만 생성했습니다.</div>`;
+      audioDiv.innerHTML = audioHtml;
+      if (selectBtn) {
+        const firstUrl = audioUrls[0] || null;
+        const p = VOICE_PRESETS[i];
+        selectBtn.disabled = false;
+        selectBtn.textContent = '✓ 선택';
+        selectBtn.style.background = 'var(--a1)';
+        selectBtn.style.color = 'white';
+        selectBtn.style.cursor = 'pointer';
+        selectBtn.onclick = () => selectVoice(i, p.id, p.name, firstUrl);
+      }
+    } else {
+      const errMsg = r.reason?.message || '알 수 없음';
+      const isQuota = errMsg.includes('quota_exceeded');
+      const isInvalidKey = errMsg.includes('invalid_api_key') || errMsg.includes('Invalid API key') || errMsg.includes('401');
+      let errHtml;
+      if (isQuota) {
+        errHtml = '❌ 할당량 초과 — <a href="https://elevenlabs.io/subscription" target="_blank" style="color:var(--a1)">ElevenLabs 플랜 확인</a>';
+      } else if (isInvalidKey) {
+        errHtml = '❌ API 키가 유효하지 않습니다 — <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" style="color:var(--a1)">elevenlabs.io에서 키 재발급</a>';
+      } else {
+        errHtml = '❌ 오류: ' + errMsg.replace(/\{.*\}/s, '').trim().slice(0, 80);
+      }
+      audioDiv.innerHTML = `<div style="color:var(--a5);font-size:10px;line-height:1.5;">${errHtml}</div>`;
+    }
+  });
+
+  // 클론 보이스 자동 생성
+  if (keys.voiceid) {
+    const cloneDiv = document.getElementById('cloneVoiceResult');
+    if (cloneDiv) {
+      try {
+        const cloneResult = await callElevenLabs(text, keys.voiceid);
+        const cloneUrls = cloneResult.urls;
+        const cloneExceeded = cloneResult.exceeded;
+        let cloneHtml = cloneUrls.map((u, pi) => `
+          <div style="margin-bottom:8px;">
+            <div style="font-size:10px;color:var(--t3);margin-bottom:4px;">파트 ${pi+1}</div>
+            <audio controls src="${u}" style="width:100%;height:32px;"></audio>
+          </div>`).join('');
+        if (cloneExceeded) cloneHtml += `<div style="font-size:11px;color:var(--a4);margin-top:6px;">⚠️ 대본이 길어 앞 10,000자만 생성했습니다.</div>`;
+        cloneDiv.innerHTML = cloneHtml;
+      } catch(e) {
+        const em = e.message || '';
+        const isInvKey = em.includes('invalid_api_key') || em.includes('Invalid API key') || em.includes('401');
+        const isQt = em.includes('quota_exceeded');
+        const cloneErr = isInvKey
+          ? '❌ API 키가 유효하지 않습니다 — <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" style="color:var(--a1)">elevenlabs.io에서 키 재발급</a>'
+          : isQt ? '❌ 할당량 초과 — ElevenLabs 플랜 확인'
+          : '❌ 오류: ' + em.replace(/\{.*\}/s, '').trim().slice(0, 80);
+        cloneDiv.innerHTML = `<div style="color:var(--a5);font-size:10px;">${cloneErr}</div>`;
+      }
+    }
+  }
+
+  if (btn) { btn.disabled = false; btn.textContent = '🔄 다시 생성'; }
+}
+
+// 구형 generateVoiceFromEditor — 호환성 유지
+async function generateVoiceFromEditor(auto = false) {
+  generateVoiceRecommendations();
+}
+
+// ============================================================
+// Replicate 영상 생성
+// ============================================================
+async function replicateVideoCall(endpoint, inputBody) {
+  // credentials:'omit' + mode:'cors' — file:// origin CORS 차단 방지
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    mode: 'cors',
+    credentials: 'omit',
+    headers: { 'Authorization': `Bearer ${keys.replicate}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ input: inputBody })
+  });
+  if (!res.ok) { const err = await res.text(); throw new Error(`Replicate ${res.status}: ${err.slice(0,200)}`); }
+  const data = await res.json();
+  if (data.status === 'succeeded') return replicateOutput(data.output);
+  if (data.status === 'failed') throw new Error(data.error || 'Replicate 생성 실패');
+  // queued / starting / processing — 영상은 5분+ 걸릴 수 있으므로 120×5s=10분 폴링
+  if (data.id) return await pollReplicate(data.id, 120, 5000);
+  return replicateOutput(data.output);
+}
+
+async function callReplicateVideo(imageUrl, prompt) {
+  // minimax/video-01-live — 이미지+프롬프트 → 영상
+  return await replicateVideoCall(
+    'https://api.replicate.com/v1/models/minimax/video-01-live/predictions',
+    { first_frame_image: imageUrl, prompt }
+  );
+}
+
+async function callReplicateT2V(prompt) {
+  // minimax/video-01 — 텍스트→영상 (이미지 없을 때 폴백)
+  return await replicateVideoCall(
+    'https://api.replicate.com/v1/models/minimax/video-01/predictions',
+    { prompt, prompt_optimizer: true }
+  );
+}
+
+// 구형 Kling 함수 (더 이상 사용 안 함 — 호환성 유지)
+async function callKlingText(prompt) { throw new Error('Kling 제거됨 — Replicate 사용'); }
+async function callKling(prompt, imageUrl) {
+  return data.data?.task_id || data.task_id;
+}
+
+async function callSuno(prompt) {
+  const res = await fetch('https://apibox.erweima.ai/api/v1/generate', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${keys.suno}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt, model: 'V4', make_instrumental: false, wait_audio: false, callBackUrl: 'https://example.com/callback' })
+  });
+  if (!res.ok) {
+    const msg = await res.text().catch(()=>'');
+    throw new Error(`Suno ${res.status}: ${msg.slice(0,120)}`);
+  }
+  const data = await res.json();
+  if (data.code && data.code !== 200) throw new Error(`Suno: ${data.msg || JSON.stringify(data).slice(0,80)}`);
+  return data;
+}
+
+// ============================================================
+// 상태
+// ============================================================
+let state = {
+  type: 'lf',      // lf | sh
+  dur: 10,         // 5|10|20|30
+  method: 'imgvid', // img|imgvid|vid
+  topicNum: 1,
+  step: 0,
+  editGen: null,
+  results: { reportFree:'', reportPaid:'', script:'', prompts:'', lyrics:{}, generatedImages:[] },
+  costs: { claude:0, image:0, video:0, voice:0, music:0, sub:0 },
+  selectedVoiceId: null,
+  selectedVoiceName: null,
+  selectedCuts: [],
+  generatedVideoUrl: null,
+  generatedVoiceUrl: null,
+  generatedMusicUrl: null
+};
+
+const DUR = {
+  5:  { cuts:8,  clips:8,  chars:750,  label:'5분 핵심 요약' },
+  10: { cuts:15, clips:15, chars:1500, label:'10분 기본 구성' },
+  20: { cuts:28, clips:28, chars:3000, label:'20분 심화 분석' },
+  30: { cuts:45, clips:45, chars:5000, label:'20분+ 풀 강의' }
+};
+
+const RATES = { claude:0.003, image:0.06, video:0.04, voice:0.09, music:0.05, sub:0.006 };
+
+// ============================================================
+// 주제 변경
+// ============================================================
+function onTopicChange() {
+  state.topicNum = parseInt(document.getElementById('topicSel').value);
+  const t = TOPICS[state.topicNum];
+  document.getElementById('topicInfo').innerHTML =
+    `<strong>${t.character}</strong> · ${t.emotion} · 핵심 손실: <strong>${t.loss}</strong> · 보고서: ${t.report}`;
+  updateCostEst();
+}
+
+async function autoGenReports() {
+  const t = TOPICS[state.topicNum];
+  setStep(1, 'running', keys.claude ? 'Claude AI 보고서 생성 중...' : '무료 + 유료 보고서 생성 중...');
+  await delay(300);
+
+  if (keys.claude) {
+    const sys = '당신은 손준희 목사의 기독교 상담·자기이해 유튜브 채널 콘텐츠 작가입니다. 일상 심리 현상을 현상→패턴→구조→실천→선언 흐름으로 분석하며, 기독교적 관점을 자연스럽게 녹여 한국어로 작성합니다.';
+    try {
+      const [free, paid] = await Promise.all([
+        callClaude(sys,
+          `주제: ${t.title} — ${t.sub}\n문제: ${t.problem}\n\n무료 보고서를 작성하세요.\n요구사항:\n- 3,500자 이상 (A4 2쪽)\n- 섹션 헤더: ━━━━━━ 제목 형식\n- 섹션 구성: 현상 진단 / 심리 패턴 / 구조적 원인 / 첫 질문 / 실천 방법 / 자기이해 / 선언문\n- 독자: 스마트폰·영상 과의존 현대인\n- 구체적 실천 방법 포함\n- 기독교 묵상 관점 포함`, 2000),
+        callClaude(sys,
+          `주제: ${t.title} — ${t.sub}\n문제: ${t.problem}\n\n유료 심층 보고서를 작성하세요.\n요구사항:\n- 7,000자 이상 (A4 4쪽)\n- 섹션 헤더: ━━━━━━ 제목 형식\n- 섹션 구성: 현상층 / 감정층 / 관계층 / 신앙층 / 자아층 / 자가진단표(10문항) / 7일 루틴 / 세대별 전략(Z·밀레니얼·X·시니어) / 마무리 선언\n- 풍부한 사례와 대화 예시 포함`, 4096)
+      ]);
+      state.results.reportFree = free;
+      state.results.reportPaid = paid;
+    } catch(e) {
+      console.warn('Claude 보고서 오류, 템플릿으로 대체:', e.message);
+      setStep(1, 'warn', `AI 생성 실패 — 기본 템플릿 사용`);
+      await delay(500);
+      state.results.reportFree = genReport(t, 'free');
+      state.results.reportPaid = genReport(t, 'paid');
+    }
+  } else {
+    state.results.reportFree = genReport(t, 'free');
+    state.results.reportPaid = genReport(t, 'paid');
+  }
+
+  document.getElementById('res-report-free').textContent = state.results.reportFree;
+  document.getElementById('res-report-paid').textContent = state.results.reportPaid;
+  document.getElementById('dl-rfree').style.display = 'inline-flex';
+  document.getElementById('dl-rpaid').style.display = 'inline-flex';
+  setStep(1, 'done', keys.claude ? 'Claude AI 보고서 완료' : '무료 + 유료 보고서 완료');
+  showTab('report', document.querySelector('.tab'));
+}
+
+// ============================================================
+// 콘텐츠 타입 선택
+// ============================================================
+function selectType(type) {
+  state.type = type;
+  document.getElementById('tabLF').className = 'type-tab lf' + (type==='lf' ? ' active' : '');
+  document.getElementById('tabSH').className = 'type-tab sh' + (type==='sh' ? ' active' : '');
+  document.getElementById('panelLF').className = 'content-panel' + (type==='lf' ? ' active' : '');
+  document.getElementById('panelSH').className = 'content-panel' + (type==='sh' ? ' active' : '');
+  // 실행 버튼 색상
+  const btn = document.getElementById('runBtn');
+  btn.className = 'run-btn ' + type;
+  document.getElementById('btnText').textContent = type==='lf' ? '▶ 롱폼 파이프라인 실행' : '▶ 쇼츠 파이프라인 실행';
+  // 진행 바 색상
+  const pf = document.getElementById('progFill');
+  pf.className = 'prog-fill ' + (type==='lf' ? 'lf-fill' : 'sh-fill');
+  updateStepVisibility();
+  updateCostEst();
+}
+
+// ============================================================
+// 롱폼 길이 선택
+// ============================================================
+function selDur(d) {
+  state.dur = d;
+  [5,10,20,30].forEach(x => {
+    document.getElementById('d'+x).className = 'dur-btn' + (x===d ? ' active' : '');
+  });
+  updateLFInfo();
+  updateCostEst();
+}
+
+async function autoGenScript() {
+  if (!state.results.reportFree) return;
+  const t = TOPICS[state.topicNum];
+  const isLF = state.type === 'lf';
+  const cfg = isLF ? DUR[state.dur] : {cuts:7, label:'쇼츠'};
+  const durMin = isLF ? state.dur : 1;
+
+  // S2: 대본
+  setStep(2, 'running', keys.claude ? 'Claude AI 대본 생성 중...' : '대본 생성 중...');
+  await delay(300);
+  if (keys.claude) {
+    try {
+      state.results.script = await callClaude(
+        `당신은 YouTube 대본 전문 작가입니다. 손준희 목사 채널(기독교 상담·자기이해)을 위한 구어체 대본을 작성합니다. 시청자에게 직접 말하는 자연스러운 말투로 작성하세요.`,
+        `주제: ${t.title} — ${t.sub}\n문제: ${t.problem}\n목표 길이: ${durMin}분 (${durMin*500}자 이상)\n\n${durMin}분 분량 YouTube 대본을 작성하세요.\n구성: 훅(30초) → 문제 공감 → 원인 분석 → 해결책 → 신앙적 관점 → 행동 촉구\n요구사항:\n- 구어체, 시청자에게 직접 말하는 형식\n- 섹션 헤더: ━━━ [섹션명] 형식\n- ${durMin*500}자 이상 (한국어 기준 ${durMin}분 분량)\n- 실제 사례와 공감 대화 포함`,
+        Math.min(8192, durMin * 800)
+      );
+    } catch(e) {
+      console.warn('Claude 대본 오류, 템플릿으로 대체:', e.message);
+      setStep(2, 'warn', `AI 대본 실패 — 기본 템플릿 사용`);
+      await delay(500);
+      state.results.script = genScript(t);
+    }
+  } else {
+    state.results.script = genScript(t);
+  }
+  setScriptMode('auto');
+  document.getElementById('res-script').textContent = state.results.script;
+  document.getElementById('dl-script').style.display = 'inline-flex';
+  setStep(2, 'done', `${cfg.label} 대본 완료`);
+
+  // S3: 이미지 프롬프트
+  setStep(3, 'running', keys.claude ? 'Claude AI 프롬프트 생성 중...' : '이미지 프롬프트 생성 중...');
+  await delay(200);
+  if (keys.claude) {
+    try {
+      state.results.prompts = await callClaude(
+        'You are an expert at writing Stable Diffusion / Flux image prompts in English for Korean YouTube videos.',
+        `Write ${cfg.cuts} cinematic vertical image prompts for a Korean YouTube video about "${t.title}".\nFormat: [컷N] <English prompt>\nEach prompt must be on its own line starting with [컷N].\nStyle: photorealistic, 9:16 vertical, cinematic lighting, Korean daily life setting, emotional storytelling.\nContext: ${t.scene}`,
+        1000
+      );
+    } catch(e) {
+      console.warn('Claude 프롬프트 오류, 기본 생성:', e.message);
+      setStep(3, 'warn', `AI 프롬프트 실패 — 기본 생성`);
+      await delay(500);
+      state.results.prompts = genPrompts(t);
+    }
+  } else {
+    state.results.prompts = genPrompts(t);
+  }
+  document.getElementById('res-prompts').textContent = state.results.prompts;
+  document.getElementById('dl-prompts').style.display = 'inline-flex';
+  setStep(3, 'done', `${cfg.cuts}컷 프롬프트 완료`);
+
+  // S4: 가사
+  setStep(4, 'running', keys.claude ? 'Claude AI 가사 생성 중...' : '4세대 가사 생성 중...');
+  await delay(200);
+  if (keys.claude) {
+    try {
+      const raw = await callClaude(
+        '당신은 한국 기독교 유튜브 채널을 위한 세대별 배경음악 가사 전문 작가입니다.',
+        `주제: ${t.title}\n\n4개 세대별 가사를 작성하세요. 반드시 아래 헤더 형식을 정확히 지켜주세요:\n\n[Z세대]\n(게임·SNS·디지털 감성, 4행)\n\n[밀레니얼]\n(직장·육아 스트레스 감성, 4행)\n\n[X세대]\n(중년 의무감·회의감 감성, 4행)\n\n[시니어]\n(노년의 그리움·신앙 감성, 4행)\n\n각 가사는 은유적이고 찬양 분위기로 작성하세요.`,
+        800
+      );
+      // Claude 출력을 renderLyrics가 인식할 수 있는 구조로 파싱
+      state.results.lyrics = parseLyricsFromClaude(raw, t);
+    } catch(e) {
+      console.warn('Claude 가사 오류, 기본 생성:', e.message);
+      setStep(4, 'warn', `AI 가사 실패 — 기본 생성`);
+      await delay(500);
+      state.results.lyrics = genLyrics(state.topicNum);
+    }
+  } else {
+    state.results.lyrics = genLyrics(state.topicNum);
+  }
+  document.getElementById('res-lyrics').innerHTML = renderLyrics(state.results.lyrics);
+  document.getElementById('dl-lyrics').style.display = 'inline-flex';
+  setStep(4, 'done', '4세대 은유 가사 완료');
+}
+
+function parseLyricsFromClaude(raw, t) {
+  const sections = [
+    { header: 'Z세대',   key: 'Z' },
+    { header: '밀레니얼', key: 'millennial' },
+    { header: 'X세대',   key: 'xgen' },
+    { header: '시니어',  key: 'senior' }
+  ];
+  const result = { title: t.title, genre: 'Korean ambient gospel', mood: '따뜻하고 희망적' };
+  sections.forEach(({ header, key }) => {
+    const regex = new RegExp(`\\[${header}\\]([^\\[]*)`, 's');
+    const m = raw.match(regex);
+    result[key] = m ? m[1].trim() : '';
+  });
+  return result;
+}
+
+// ============================================================
+// 롱폼 제작방식 선택
+// ============================================================
+function selMethod(m) {
+  state.method = m;
+  ['img','imgvid','vid'].forEach(x => {
+    document.getElementById('m-'+x).className = 'method-btn' + (x===m ? ' active' : '');
+  });
+  updateLFInfo();
+  updateStepVisibility();
+  updateCostEst();
+}
+
+function updateLFInfo() {
+  const cfg = DUR[state.dur];
+  const mLabel = {img:'이미지만', imgvid:'이미지+영상', vid:'영상만'}[state.method];
+  const est = calcCost();
+  document.getElementById('lfInfo').innerHTML =
+    `<strong>${cfg.label} · ${mLabel}</strong> — 대본 ${cfg.chars.toLocaleString()}자 · ${cfg.cuts}컷 · 예상 비용 <strong>$${est.toFixed(1)}~</strong>`;
+}
+
+// ============================================================
+// 단계 표시 업데이트 (타입/방식에 따라)
+// ============================================================
+function updateStepVisibility() {
+  const isLF = state.type === 'lf';
+  const hasVideo = state.method === 'imgvid' || state.method === 'vid' || !isLF;
+  const hasMusic = true; // 항상 포함
+
+  // s6: 영상 변환 — 롱폼 이미지만이면 스킵
+  const s6 = document.getElementById('s6');
+  if (isLF && state.method === 'img') {
+    s6.className = 'step skip';
+    s6.querySelector('.step-st').textContent = '⏭ 스킵';
+    s6.querySelector('.step-st').className = 'step-st st-skip';
+    s6.querySelector('.step-desc').textContent = '이미지만 방식 선택됨';
+  } else {
+    s6.className = 'step';
+    // 키 보유 여부에 따라 뱃지 결정 (하드코딩 금지)
+    const hasRepl = !!keys.replicate;
+    s6.querySelector('.step-st').textContent = hasRepl ? '✅ 준비됨' : '🔑 API 키 필요';
+    s6.querySelector('.step-st').className = 'step-st ' + (hasRepl ? 'st-ok' : 'st-key');
+    s6.querySelector('.step-desc').textContent = 'minimax/video-01-live — Replicate';
+  }
+
+  // s9: 음악 — 쇼츠도 포함
+  const s9desc = document.getElementById('s9').querySelector('.step-desc');
+  s9desc.textContent = isLF ? 'Suno API — 세대별 4곡' : 'Suno API — 배경 음악';
+}
+
+// ============================================================
+// 비용 계산
+// ============================================================
+function calcCost() {
+  updateCostEst();
+  return Object.values(state.costs).reduce((a,b)=>a+b,0);
+}
+
+// 쇼츠 음악 비용도 포함 (Suno 배경 음악 1곡)
+
+
+function updateCostEst() {
+  const isLF = state.type === 'lf';
+  const cfg = isLF ? DUR[state.dur] : {cuts:7, clips:7};
+  const dur = isLF ? state.dur : 0.75;
+  const hasVideo = !isLF || state.method !== 'img';
+  const hasImg = !isLF || state.method !== 'vid';
+
+  state.costs = {
+    claude: RATES.claude,
+    image:  hasImg ? cfg.cuts * RATES.image : 0,
+    video:  hasVideo ? cfg.clips * RATES.video : 0,
+    voice:  dur * 0.8 * RATES.voice,
+    music:  isLF ? 4 * RATES.music : 1 * RATES.music,   // 롱폼 4곡, 쇼츠 1곡
+    sub:    dur * 0.8 * RATES.sub
+  };
+  renderCost();
+}
+
+function renderCost() {
+  const c = state.costs;
+  const total = Object.values(c).reduce((a,b)=>a+b,0);
+  const keys = ['claude','image','video','voice','music','sub'];
+  keys.forEach(k => {
+    const el = document.getElementById('cc-'+k);
+    el.textContent = '$'+(c[k]||0).toFixed(2);
+    el.className = 'ci-price' + (c[k]>0 ? '' : ' z');
+  });
+  document.getElementById('ct-total').textContent = '$'+total.toFixed(2);
+  document.getElementById('ct-krw').textContent = '≈ ₩'+(Math.round(total*1380)).toLocaleString();
+  document.getElementById('costBar').style.width = Math.min(total/30*100,100)+'%';
+  document.getElementById('ct-sub').textContent = (state.type==='lf'?DUR[state.dur].label:'쇼츠 45초') + (state.type==='lf' ? ' · 음악 4곡' : ' · 음악 1곡');
+  document.getElementById('budgetWarn').style.display = total>5 ? 'block' : 'none';
+  document.getElementById('st-cost').textContent = '$'+total.toFixed(0);
+}
+
+// ============================================================
+// 탭 전환
+// ============================================================
+function showTab(name, el) {
+  document.querySelectorAll('.tc').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(e=>e.classList.remove('active'));
+  document.getElementById('tc-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+function showReport(type, el) {
+  document.querySelectorAll('.report-tab').forEach(e=>e.className='report-tab');
+  el.className = 'report-tab '+type+' active';
+  document.getElementById('res-report-free').style.display = type==='free' ? 'block' : 'none';
+  document.getElementById('res-report-paid').style.display = type==='paid' ? 'block' : 'none';
+}
+
+// ============================================================
+// 완료 가능한 단계 수 계산 (API 키 없는 현재 상태 기준)
+// ============================================================
+function getCompletableStepCount() {
+  const isLF = state.type === 'lf';
+  // s1~s4: 항상 완료 가능 (시뮬레이션)
+  let count = 4;
+  // s5: 이미지 — vid 전용이 아니면 완료
+  if (!isLF || state.method !== 'vid') count++;
+  // s6~s9: API 키 필요 — 현재는 완료 불가
+  // s10: Shotstack 합본
+  if (keys.shotstack) count++;
+  return count;
+}
+
+// ============================================================
+// 단계 상태
+// ============================================================
+function setStep(id, st, msg) {
+  const el = document.getElementById('s'+id);
+  const stEl = el.querySelector('.step-st');
+  const descEl = el.querySelector('.step-desc');
+  el.className = 'step ' + ({running:'running', done:'done', warn:'warn', skip:'skip'}[st]||'');
+  if (st==='running') { stEl.className='step-st st-run'; stEl.textContent='실행 중...'; if(msg)descEl.textContent=msg; }
+  else if (st==='done') {
+    stEl.className='step-st st-ok'; stEl.textContent='✅ 완료'; if(msg)descEl.textContent=msg;
+    state.step++; document.getElementById('st-steps').textContent=state.step;
+    // 완료 가능한 총 단계 수 = 전체 9 - 스킵될 단계 - API 키 필요 단계
+    const completable = getCompletableStepCount();
+    document.getElementById('progFill').style.width=(state.step/completable*100)+'%';
+  }
+  else if (st==='warn') {
+    if (msg) {
+      stEl.className='step-st st-key'; stEl.textContent='⚠️ 오류'; descEl.textContent=msg;
+    } else {
+      stEl.className='step-st st-key'; stEl.textContent='🔑 API 키 필요';
+    }
+  }
+  else if (st==='skip') { stEl.className='step-st st-skip'; stEl.textContent='⏭ 스킵'; if(msg)descEl.textContent=msg; }
+}
+
+// ============================================================
+// 보고서 생성
+// ============================================================
+function genReport(t, type) {
+  const problems = t.problem.split(' + ');
+  const p1 = problems[0] || t.problem;
+  const p2 = problems[1] || '';
+  const p3 = problems[2] || '';
+
+  if (type === 'free') {
+    return `# ${t.title}
+[무료 보고서 — 손준희 목사 사역 콘텐츠]
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+한 줄 핵심: ${t.declaration}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+
+## 1. 이 장면, 당신에게도 있지 않습니까
+
+${t.scene}
+
+잠깐이라고 생각했습니다. 5분만, 10분만. 하지만 그 잠깐이 한 시간이 되고, 새벽이 됩니다. 눈을 감으면서도 손가락은 멈추지 않습니다. 이건 당신이 특별히 나약해서가 아닙니다. 오늘 밤 수백만 명이 동일한 장면 안에 있습니다.
+
+문제는 이 장면이 반복된다는 것입니다. 어제도 그랬고, 오늘도 그랬고, 내일도 그럴 것 같다는 느낌. 그 느낌이 맞습니다. 왜냐하면 이건 의지력의 문제가 아니기 때문입니다. 의지로 해결하려 했기 때문에 오히려 반복되는 것입니다.
+
+${t.character}라는 이름의 캐릭터가 있습니다. 이 캐릭터는 우리 안에 있습니다. 특별히 나쁜 사람이 아닙니다. 그냥 피곤하고, 지쳐있고, 잠깐 숨고 싶은 평범한 사람입니다. 그 순간 손에 들린 것이 핸드폰이었을 뿐입니다.
+
+
+## 2. 왜 이게 반복되는가 — 패턴의 정체
+
+이 상황이 반복되는 데는 정확한 이유가 있습니다. 우연이 아닙니다.
+
+▸ ${p1}
+  의지로 버티려 해도 이 요소가 먼저 작동합니다. 뇌는 에너지가 낮을 때 저항이 가장 적은 경로를 자동으로 선택합니다. 이것은 생존을 위해 설계된 본능입니다. 잘못된 것이 아닙니다. 다만 현대의 디지털 환경에서는 이 본능이 잘못된 방향으로 작동합니다.
+
+${p2 ? `▸ ${p2}\n  첫 번째 요소가 문을 열면, 두 번째 요소가 그 안으로 끌어당깁니다. 혼자서는 저항할 수 있어도, 두 요소가 함께 작동하면 훨씬 어려워집니다. 플랫폼은 이 조합을 정확히 알고 있습니다. 그래서 당신이 힘들 때 더 자극적인 콘텐츠를 먼저 보여줍니다.\n\n` : ''}${p3 ? `▸ ${p3}\n  이 세 번째 요소가 루프를 완성합니다. 이 지점에서 '선택'은 이미 일어나 있습니다. 의식이 개입하기 전에 행동이 먼저 시작됩니다. 이것이 바로 이 패턴이 의지로 막기 어려운 이유입니다.\n\n` : ''}
+결과적으로 ${t.loss}을(를) 잃게 됩니다. 이 손실은 당장 눈에 보이지 않습니다. 오늘 하루 정도는 괜찮은 것 같습니다. 하지만 이것이 쌓이면 달라집니다. 한 달, 일 년이 지났을 때 그 누적된 손실은 삶의 질 자체를 바꿉니다.
+
+그리고 이 손실은 다음 날의 피로로 이어지고, 다시 같은 패턴을 부릅니다. 악순환이 완성됩니다.
+
+
+## 3. 이건 의지의 문제가 아닙니다 — 구조가 원인입니다
+
+많은 사람이 스스로를 탓합니다. "나는 왜 이렇게 의지가 약할까." "조금만 더 의지가 강했다면." 하지만 이건 틀린 질문입니다. 의지가 약한 게 아닙니다. 구조가 당신을 이렇게 만든 것입니다.
+
+${t.problem}이(가) 만들어낸 구조입니다. 이 구조 안에서는 누구나 비슷하게 반응합니다. 의지가 강한 사람도, 훈련된 사람도, 이 구조 앞에서는 흔들립니다. 구조가 바뀌지 않으면 의지만으로는 한계가 있습니다.
+
+반대로 생각해보십시오. 구조를 조금만 바꾸면 의지가 없어도 달라집니다. 환경이 달라지면 행동이 달라집니다. 이것이 핵심입니다.
+
+중요한 것은 자책이 아니라 자기 이해입니다. "나는 왜 이렇게 됐지?"가 아니라, "이 구조에서 나는 어떻게 반응하고 있지?"를 보는 것입니다. 이 질문이 바뀌는 순간 해결의 방향도 바뀝니다.
+
+자책은 에너지를 소모합니다. 자기 이해는 에너지를 만듭니다. 오늘부터는 자책 대신 자기 이해를 선택하십시오.
+
+
+## 4. 구조를 바꾸는 첫 번째 질문
+
+이 패턴이 시작되는 순간을 떠올려 보십시오. 정확히 어떤 상황이었습니까?
+
+대부분 공통점이 있습니다: 피로했거나, 감정이 좋지 않았거나, 뭔가를 잠깐 피하고 싶었습니다. 그 순간 손이 가장 먼저 닿는 곳에 핸드폰이 있었습니다.
+
+이 패턴을 바꾸기 위해 가장 먼저 해야 할 것은 그 "첫 번째 순간"을 파악하는 것입니다.
+
+→ 나는 언제 가장 취약한가?
+→ 그 순간 나의 감정은 어떤가?
+→ 그 순간 내 손이 먼저 닿는 것은 무엇인가?
+
+이 세 가지 질문에 답할 수 있으면, 구조를 바꿀 지점이 보입니다.
+
+구조를 바꾸는 것은 어렵지 않습니다. 가장 효과적인 방법은 물리적 환경을 바꾸는 것입니다. 핸드폰의 위치를 바꾸는 것만으로도 반응 속도가 달라집니다. 알림을 끄는 것만으로도 트리거가 줄어듭니다. 이것이 구조 변화입니다. 의지가 아닌 설계입니다.
+
+
+## 5. 오늘 당장 할 수 있는 한 가지
+
+거창한 결심은 필요 없습니다. 사실 거창한 결심은 오히려 독이 됩니다. "이번엔 정말 바꾼다"는 결심이 3일을 못 가면, 다음엔 결심 자체가 어려워집니다.
+
+대신 작은 구조 변화 하나를 선택하십시오.
+
+→ ${t.action}
+
+이것 하나입니다. 오늘 하루만. 결과를 기대하지 마십시오. 이 하나의 행동을 실행하는 것 자체가 오늘의 성공입니다.
+
+왜 이것인가? 이 하나의 변화가 구조를 건드립니다. 트리거가 발동되는 조건을 변화시킵니다. 작은 변화처럼 보이지만, 패턴 전체에 영향을 줍니다.
+
+오늘 이것을 실행하면, 내일 이것이 조금 더 쉬워집니다. 그것이 시작입니다. 3일이 지나면 더 쉬워집니다. 7일이 지나면 루틴이 됩니다. 루틴이 되면 의지가 필요 없어집니다.
+
+
+## 6. 이 패턴이 나에게 의미하는 것
+
+이 패턴을 가지고 있는 것이 부끄러운 일이 아닙니다. 이 패턴은 지금 이 시대를 살아가는 대부분의 사람이 가지고 있습니다. 스마트폰이 등장한 이후 인류는 전례 없는 수준의 자극에 노출됐습니다. 우리의 뇌는 이 새로운 환경에 아직 적응하지 못했습니다. 그것이 이 패턴을 만들었습니다.
+
+그러므로 자신을 탓하는 것은 옳지 않습니다. 하지만 그렇다고 아무것도 하지 않는 것도 옳지 않습니다. 이 패턴이 지속된다면, ${t.loss}이(가) 계속 쌓입니다. 그 누적은 언젠가 삶의 방향 전체를 바꿉니다.
+
+작은 것 하나를 바꾸면 됩니다. 오늘, 한 가지만.
+
+
+## 7. 마지막으로 — 이 선언을 기억하십시오
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${t.declaration}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+이 문장을 오늘 하루 마음에 품으십시오. 패턴이 오려 할 때, 이 말 한 마디를 떠올리십시오. 말 한 마디가 구조를 바꾸지는 않습니다. 하지만 그 한 순간 멈추게 합니다. 그 멈춤이 전부입니다.
+
+변화는 거대한 결심에서 시작되지 않습니다. 한 순간의 멈춤, 한 번의 다른 선택. 그것이 쌓여서 삶이 달라집니다.
+
+오늘, 지금, 여기서 한 가지만 실행하십시오.
+→ ${t.action}
+
+이 하나로 오늘은 충분합니다.
+
+
+📌 개인 진단표 · 4레이어 심층 분석 · 7일 실천 루틴 · 세대별 맞춤 전략은 유료 심화 보고서에서 확인하세요.
+[유료 심화 보고서: ${t.report}]
+`;
+  }
+
+  // 유료 심화 보고서
+  return `# ${t.title}
+[유료 심화 보고서 — 4레이어 분석 + 개인 진단 + 7일 루틴 + 세대별 전략]
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+핵심 선언: ${t.declaration}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+이 보고서는 단순한 정보 제공이 아닙니다. 당신의 삶에서 반복되고 있는 하나의 패턴을 해부하고, 그것을 바꿀 실질적인 구조를 제공합니다. 처음부터 끝까지 읽으십시오. 읽는 행위 자체가 이미 변화의 시작입니다.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+레이어 1: 현상 — 장면의 해부
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+${t.scene}
+
+이 장면을 정확히 묘사할 수 있다면, 당신은 이미 이 패턴 안에 있습니다. 이것은 약함이 아닙니다. 이것은 설계된 반응입니다.
+
+이 장면에는 감정이 있습니다: ${t.emotion}.
+
+우리는 이 캐릭터를 ${t.character}라고 부르겠습니다. 이 캐릭터는 나쁜 사람이 아닙니다. 단지 지쳐있는 사람입니다. 지쳐있을 때 우리는 가장 쉬운 것을 선택합니다. 그것이 본능입니다. 그 본능이 오늘의 디지털 환경에서 잘못된 방향으로 발동되고 있을 뿐입니다.
+
+현상을 정확히 파악하기 위해 세 가지를 확인합니다:
+
+• 무엇을 잃고 있는가
+  ${t.loss}이(가) 사라지고 있습니다. 처음에는 잘 모릅니다. 하루 이틀로는 차이가 없어 보입니다. 하지만 한 달이 지나면 다릅니다. 일 년이 지나면 명확해집니다. 그 시간 동안 잃은 것들이 삶의 방향을 바꾸고 있었습니다.
+
+• 언제 가장 강하게 나타나는가
+  피로가 최고조에 달했을 때, 감정이 가장 취약할 때 이 패턴이 나타납니다. 우연이 아닙니다. 판단력이 가장 낮은 순간을 이 패턴은 기다리고 있습니다. 그 순간이 되면 저항 없이 자동으로 실행됩니다.
+
+• 어떤 감정이 이 장면을 만드는가
+  ${t.emotion}. 이 감정이 트리거입니다. 이 감정이 올 때 패턴이 시작됩니다. 감정을 없앨 수는 없습니다. 하지만 감정이 왔을 때 어디로 연결되는지는 바꿀 수 있습니다.
+
+이 현상이 문제가 되는 이유는 단순히 "나쁜 습관"이어서가 아닙니다. ${t.loss}이(가) 누적되어 삶의 질 자체를 바꾸기 때문입니다. 그리고 그 변화는 너무 천천히 일어나기 때문에 대부분 알아채지 못합니다.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+레이어 2: 패턴 — 반복의 메커니즘
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+이 상황이 매번 같은 방식으로 반복되는 데는 정확한 이유가 있습니다. 이것은 우연이 아니며, 우리 탓도 아닙니다. 정확히 이해하면 정확히 개입할 수 있습니다.
+
+▸ 첫 번째 요소: ${p1}
+  이것이 패턴의 시작점입니다. 이 상태가 되면 뇌는 즉각적인 보상을 향해 자동으로 이동합니다. 이것은 뇌의 에너지 절약 시스템입니다. 피로하거나 스트레스를 받으면 전두엽(판단력, 자기 통제)의 기능이 저하됩니다. 그 순간 편도체(즉각 반응)가 주도권을 가져갑니다. 판단하기 전에 손이 먼저 움직이는 이유입니다. 이것은 당신의 약함이 아닙니다. 인간의 신경과학적 구조입니다.
+
+${p2 ? `▸ 두 번째 요소: ${p2}\n  첫 번째 요소만으로도 강력하지만, 두 번째 요소가 더해지면 저항이 거의 불가능해집니다. 두 요소가 동시에 작동할 때, 우리의 의지력 자원은 빠르게 고갈됩니다. 심리학에서 이것을 "자아 고갈(ego depletion)"이라고 부릅니다. 의지력은 근육처럼 소모되고, 소모되면 회복이 필요합니다. 그러나 이 패턴이 시작될 때 우리는 이미 의지력이 가장 낮은 상태입니다. 저항이 실패하는 것은 당연한 결과입니다.\n\n` : ''}${p3 ? `▸ 세 번째 요소: ${p3}\n  이 요소가 루프를 완성합니다. 이 세 번째 요소가 개입하면 '선택'은 이미 일어나 있습니다. 의식이 "하지 말자"고 결정하기 전에 행동이 시작됩니다. 이것을 신경과학에서는 "행동 잠재기(action potential)"라고 합니다. 뇌는 행동을 시작하고 나서 그 행동을 의식에 보고합니다. 우리가 "그냥 했다"고 느끼는 이유입니다.\n\n` : ''}
+패턴의 전체 흐름:
+  [상황 발생] → [감정 트리거: ${t.emotion}] → [판단력 저하] → [즉각 행동] → [단기 해소] → [장기 손실: ${t.loss}] → [다음 날 더 피로] → [다시 상황 발생]
+
+이 루프가 반복될수록 패턴은 더 깊이 각인됩니다. 신경과학적으로 "함께 발화하는 신경은 함께 연결된다(Neurons that fire together, wire together)"고 합니다. 이 패턴이 반복될수록 뇌는 이 경로를 더 선호하게 됩니다. 결국 의식적인 선택 없이도 자동으로 실행되는 수준에 이릅니다.
+
+이것이 왜 "마음먹는 것"만으로는 안 되는 이유입니다. 마음이 아닌 구조가 바뀌어야 합니다.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+레이어 3: 구조 — 시스템이 만든 문제
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+개인의 의지력 문제가 아닙니다. ${t.problem}이(가) 만들어낸 구조가 이 패턴을 유지시킵니다. 이 구조를 이해하지 않으면 어떤 노력도 일시적일 수밖에 없습니다.
+
+■ 환경 구조
+이 패턴이 일어나기 쉬운 물리적 환경이 이미 갖춰져 있습니다. 핸드폰은 항상 손 닿는 거리에 있습니다. 소파, 침대, 식탁, 어디에나 있습니다. 이 거리가 패턴을 가능하게 합니다. 환경이 행동을 만듭니다. 의지가 아닙니다.
+
+■ 플랫폼 구조
+유튜브, SNS, 쇼핑 플랫폼은 사용자가 더 오래, 더 자주, 더 많이 사용하도록 설계됐습니다. 알고리즘은 당신의 취약한 순간을 정확히 압니다. 피로할 때 더 자극적인 것을 보여주고, 외로울 때 더 공감되는 것을 보여줍니다. 이것은 의도적 설계입니다. 당신을 이기려는 것이 아닙니다. 당신의 클릭을 더 많이 얻으려는 것입니다. 하지만 결과적으로 당신의 ${t.loss}이(가) 희생됩니다.
+
+■ 생리적 구조
+뇌의 도파민 시스템이 이 행동에 반응하도록 훈련되어 있습니다. 스마트폰 화면을 볼 때마다 소량의 도파민이 분비됩니다. 도파민은 "보상" 물질이 아닙니다. "더 탐색하라"는 신호입니다. 그래서 보면 볼수록 더 보고 싶어집니다. 이것이 중독이 아니라 뇌의 정상적 작동입니다. 다만 이 작동이 잘못된 방향으로 과활성화됐습니다.
+
+■ 심리적 구조
+회피, 감정 조절, 보상 추구. 이 세 가지 심리적 동기가 이 행동을 강화합니다. 우리는 어려운 감정을 피하기 위해 핸드폰을 집습니다. 잠깐 효과가 있습니다. 그래서 다음에도 같은 방법을 씁니다. 하지만 회피한 감정은 사라지지 않습니다. 돌아올 때 더 강해집니다.
+
+핵심 통찰:
+구조를 바꾸지 않으면 의지로는 한계가 있습니다. 반대로, 구조를 조금만 바꾸면 의지 없이도 달라집니다. 환경 설계가 행동 설계입니다.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+레이어 4: 재구성 — 새로운 해석 틀
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+${t.declaration}
+
+이 문장이 왜 중요한가. 이 문장은 단순한 격언이 아닙니다. 이 문장은 해석 틀을 바꿉니다.
+
+• 자책 → 자기 이해로 전환합니다
+  "나는 나쁜 사람이다" → "나는 어떤 구조에 반응하고 있다"
+
+• 내부 귀인 → 구조 귀인으로 전환합니다
+  "내 의지가 약하다" → "이 구조가 나를 이렇게 만든다"
+
+• 결심 → 설계로 전환합니다
+  "이번엔 정말 안 한다" → "이 조건에서는 이렇게 반응하지 않을 환경을 만든다"
+
+이 전환이 일어날 때 비로소 실질적인 변화가 시작됩니다.
+
+자책은 에너지를 소모합니다. 자기 이해는 에너지를 만듭니다. 자책 상태에서는 변화를 시도할 의욕조차 생기지 않습니다. 하지만 "이건 구조의 문제다"라는 인식이 생기면 "그럼 구조를 바꾸면 되겠구나"라는 행동 가능성이 열립니다.
+
+신앙적 관점에서 이것은 중요합니다. 자책과 죄책감은 다릅니다. 죄책감은 관계를 회복하게 합니다. 자책은 관계를 더 무너뜨립니다. 하나님은 우리가 자책으로 소모되기를 원하지 않으십니다. 이해하고, 회복하고, 다시 일어서기를 원하십니다.
+
+${t.declaration} — 이것은 정죄가 아닙니다. 이것은 이해입니다. 이해 위에서 변화가 시작됩니다.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+개인 진단표
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+아래 항목에 솔직하게 답해보세요. 판단하지 말고, 관찰하듯이 적으십시오.
+
+[ ] 이 패턴이 하루에 몇 번 나타나는가? ___번
+[ ] 가장 취약한 시간대는 언제인가? ___시 ~ ___시
+[ ] 이 패턴 직전 나의 감정 상태는? _______________
+[ ] 이 패턴 직전 나의 에너지 수준은? (1-10점) ___점
+[ ] 이 패턴으로 가장 많이 잃는 것은? _______________
+[ ] 이 패턴이 시작되는 물리적 장소는? _______________
+[ ] 이 패턴을 막으려 시도했을 때 성공했던 경험이 있는가? 있다면 그때와 뭐가 달랐나? _______________
+[ ] 지금까지 시도한 해결책은? _______________
+[ ] 그 해결책이 실패한 이유는? _______________
+[ ] 이 패턴이 없어진다면 내 삶에서 달라질 것 한 가지는? _______________
+
+진단 결과를 보면 이 패턴의 진짜 트리거가 보입니다. 특히 "취약한 시간대"와 "직전 감정 상태"를 함께 보면 패턴의 문이 어디서 열리는지 정확히 알 수 있습니다.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+7일 실천 루틴
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+이 루틴은 이론이 아닙니다. 구조를 직접 건드리는 행동들입니다. 하루에 한 가지만 실행하십시오. 완벽하지 않아도 됩니다. 실행하는 것 자체가 이미 성공입니다.
+
+── 1일차: 구조 변화의 시작 ──
+${t.action}
+이 하나가 패턴의 첫 번째 고리를 건드립니다. 오늘 하루만 해보십시오. 결과를 기대하지 마십시오. 실행 자체를 기대하십시오. 저녁에 이것을 했는지 확인하고, 했으면 '완료'라고 적으십시오. 그것으로 오늘은 충분합니다.
+
+── 2일차: 트리거 파악 ──
+1일차를 다시 실행 + 가장 어려웠던 순간을 기록합니다.
+구체적으로 적으십시오: "오후 9시 30분, 회사에서 어려운 일이 있었던 날, 소파에 앉자마자 핸드폰이 손에 잡혔다." 이 기록이 당신의 트리거 지도입니다.
+
+── 3일차: 환경 재설계 ──
+트리거가 오기 전 환경을 먼저 바꿉니다. 물리적 배치 변경 한 가지를 추가합니다. 핸드폰 위치를 바꾸거나, 대신 손에 잡힐 것(책, 노트)을 그 자리에 놓습니다. 환경이 행동을 만듭니다. 의지가 아닙니다.
+
+── 4일차: 자각 훈련 ──
+패턴이 나타나려 할 때 "나는 지금 구조에 반응하고 있다"고 소리 내어 말합니다. 소리를 내는 것이 중요합니다. 생각과 발화는 다른 신경 경로를 씁니다. 소리 내어 말하면 자각의 속도가 빨라집니다. 이것 하나로 패턴을 끊을 수 있습니다.
+
+── 5일차: 대체 행동 준비 ──
+패턴이 오려 할 때 대신 할 수 있는 30초짜리 행동을 미리 정합니다. (예: 물 한 잔 마시기, 창문 열기, 스트레칭 3회) 이것은 대체재가 아닙니다. 패턴의 첫 번째 고리를 끊는 간섭입니다. 30초면 충분합니다. 패턴이 자동 실행되기 전에 다른 행동이 먼저 들어오면 루프가 멈춥니다.
+
+── 6일차: 회고와 조정 ──
+1~5일차를 돌아보고 가장 효과 있었던 것을 기록합니다. 모든 사람에게 같은 방법이 통하지 않습니다. 당신에게 가장 효과 있었던 것이 당신에게 맞는 구조입니다. 그것을 명확히 기록하십시오.
+
+── 7일차: 다음 주 확장 설계 ──
+6일차에 찾은 가장 효과 있는 방법을 다음 주 루틴으로 확장합니다. 7일이 루틴이 되면 습관이 시작됩니다. 습관이 되면 의지 없이도 유지됩니다. 그것이 구조 변화의 완성입니다.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+세대별 맞춤 전략
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+같은 문제도 세대에 따라 접근법이 달라야 합니다. 당신의 세대에 맞는 전략을 선택하십시오.
+
+▸ Z세대 (10~20대): 환경 설계 + 커뮤니티 접근
+  의지보다 설정이 먼저입니다. 스크린 타임 앱, 앱 알림 차단, 물리적 공간 분리. 이 세대는 규칙보다 환경 변화에 더 잘 반응합니다. 또한 혼자보다 함께할 때 더 강합니다. 같은 목표를 가진 친구와 함께 시작하면 유지율이 현저히 높아집니다. 성과를 공유하고, 실패를 나누는 관계가 구조를 지탱합니다.
+
+▸ 밀레니얼 (30~40대 초): 시스템 설계 + 목적 연결
+  이 세대는 "왜"가 분명할 때 가장 강합니다. 이 패턴이 나의 어떤 삶의 목표를 방해하는지 명확히 하십시오. 그 연결이 생기면 동기가 달라집니다. 루틴을 캘린더에 넣고, 알림을 설정하고, 시스템으로 만드십시오. 감정에 의존하지 말고 구조에 의존하십시오.
+
+▸ X세대 (40~50대): 신앙적 실천 + 가족 구조 활용
+  이 세대에게는 신앙적 의미 연결이 가장 강력합니다. 이 루틴을 영적 훈련의 하나로 자리매김하면 지속력이 달라집니다. 또한 가족을 구조에 포함시키십시오. 혼자 하는 변화보다 가족이 함께하는 변화가 훨씬 강합니다. 가족 규칙으로 만들면 서로가 구조를 지탱하게 됩니다.
+
+▸ 시니어 (60대 이상): 관계 중심 + 소그룹 활용
+  혼자가 아닐 때 변화가 옵니다. 교회 소그룹, 기도 동역자, 가까운 가족과 함께 이 루틴을 나누십시오. 함께 시작하고, 함께 확인하고, 함께 격려하십시오. 이 세대에게는 관계가 가장 강력한 구조입니다. 또한 작은 성공 경험을 쌓는 것이 중요합니다. 처음부터 완벽하지 않아도 됩니다. 작은 것을 성공하면 그것이 다음 성공의 씨앗이 됩니다.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+이 보고서를 마치며
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+${t.declaration}
+
+이 문장을 다시 읽으십시오. 처음 읽을 때와 지금 읽을 때가 다르게 들릴 것입니다. 이 보고서를 읽으면서 당신은 이미 이 문제를 "구조"로 보기 시작했습니다. 그것이 변화의 시작입니다.
+
+오늘 하나만 하십시오: ${t.action}
+
+한 가지만. 오늘만. 그것으로 충분합니다.
+
+참고 자료: ${t.report}
+손준희 목사 사역 콘텐츠 — 디지털 시대를 살아가는 그리스도인을 위한 실천 가이드
+`;
+}
+
+// ============================================================
+// 대본 생성
+// ============================================================
+function genScript(t) {
+  const isLF = state.type === 'lf';
+  const dur = isLF ? state.dur : 0;
+  const problems = t.problem.split(' + ');
+  const p1 = problems[0] || t.problem;
+  const p2 = problems[1] || t.problem;
+  const p3 = problems[2] || p2;
+
+  if (!isLF) {
+    // 쇼츠 대본 (45초, 12~15문장)
+    return `━━━━ 쇼츠 대본 (45초) ━━━━
+주제: ${t.title}
+
+[훅 — 0~3초]
+${t.scene.split(',')[0]}.
+이거, 당신 이야기 아닌가요?
+
+[장면 — 3~15초]
+${t.scene}
+${t.character}. 감정은 ${t.emotion}.
+잃고 있는 것은 ${t.loss}입니다.
+
+[반전 — 15~25초]
+많은 사람이 이걸 의지력 문제라고 합니다.
+아닙니다.
+${p1}이 만들어낸 구조입니다.
+
+[구조 한 줄 — 25~35초]
+구조가 바뀌지 않으면 의지로는 이길 수 없습니다.
+반대로, 구조를 바꾸면 의지 없이도 달라집니다.
+
+[행동/결론 — 35~45초]
+오늘 딱 하나. ${t.action}.
+${t.declaration}
+
+[CTA]
+보고서 링크는 프로필에 있습니다.
+`;
+  }
+
+  if (dur === 5) {
+    return `━━━━ 5분 대본 ━━━━
+주제: ${t.title}
+구성: 훅(15초) → 장면 → 오해 → 반전 → 구조(2개) → 행동
+
+━━━ [훅 — 0:00~0:15] ━━━
+${t.scene}
+
+이 장면, 낯설지 않죠.
+오늘 이 영상 하나로 이 패턴이 왜 반복되는지 정확히 알게 됩니다.
+그리고 오늘 밤, 딱 한 가지만 바꿔볼 겁니다.
+
+━━━ [장면 1 — 0:15~1:00] ━━━
+${t.character}를 소개합니다.
+감정: ${t.emotion}.
+잃고 있는 것: ${t.loss}.
+
+이 장면은 특별한 사람의 이야기가 아닙니다.
+오늘 이 순간에도 수많은 사람이 같은 장면 안에 있습니다.
+
+━━━ [오해 제시 — 1:00~1:45] ━━━
+많은 사람이 이렇게 생각합니다.
+"나는 의지가 약한 거야."
+"조금만 더 참으면 될 텐데."
+"다음부터는 안 그래야지."
+
+그런데 이 생각이 왜 문제일까요?
+의지력 문제로 보면, 해결책도 의지력 강화가 됩니다.
+하지만 이건 의지력 문제가 아닙니다.
+
+━━━ [반전 / 재정의 — 1:45~2:30] ━━━
+진짜 원인은 이겁니다.
+${p1}.
+${p2 ? p2 + '.' : ''}
+
+이 두 가지가 결합될 때, 의지력은 작동하지 않습니다.
+뇌는 저항이 가장 적은 경로를 선택하도록 설계되어 있기 때문입니다.
+
+━━━ [구조 설명 — 2:30~3:30] ━━━
+그렇다면 왜 이게 반복될까요?
+
+구조 1: ${p1}이(가) 먼저 문을 엽니다.
+이 상태에서 판단력은 최저로 떨어집니다.
+
+구조 2: ${p2 ? p2 : p1}이(가) 그 안으로 끌어당깁니다.
+한번 시작되면 멈추기가 거의 불가능합니다.
+
+결과: ${t.loss}이(가) 쌓이고, 다음 날 더 취약해집니다.
+이것이 루프입니다.
+
+━━━ [행동 — 3:30~4:30] ━━━
+그렇다면 어떻게 바꿀까요?
+거창하지 않아도 됩니다.
+
+오늘 딱 하나: ${t.action}
+
+이것만으로 구조가 흔들리기 시작합니다.
+왜냐하면 이건 의지로 버티는 게 아니라, 구조를 바꾸는 것이기 때문입니다.
+
+━━━ [결론 — 4:30~5:00] ━━━
+${t.declaration}
+
+자책하지 마세요.
+이 구조를 이해한 사람은 이미 반은 바꾼 겁니다.
+
+더 깊은 분석과 7일 루틴이 필요하다면 보고서 링크 확인해주세요.
+[CTA: 프로필 링크 / 댓글로 반응 부탁]
+`;
+  }
+
+  if (dur === 10) {
+    return `━━━━ 10분 대본 ━━━━
+주제: ${t.title}
+구성: 훅(1분) → 캐릭터 소개(1분) → 손실 장면(1분) → 오해 제시(1분) → 패턴 해부(1.5분) → 구조 전환(1.5분) → 재흡입(30초) → 해결책(1.5분) → 결론(1분)
+예상 분량: 10분 (약 1,400~1,500 단어)
+
+━━━ [훅 — 0:00~1:00] ━━━
+잠깐만요.
+지금 이 영상을 보고 계신 분 중에,
+오늘 하루를 돌아봤을 때
+"또 했네" 하는 장면이 하나쯤 있으신 분 계시죠?
+
+${t.scene}
+
+이거 저만 아는 이야기가 아닙니다.
+오늘 밤에도 수백만 명이 같은 장면 안에 있습니다.
+그런데 중요한 건 이겁니다.
+이 장면이 "오늘만" 이 아니라는 거예요.
+어제도 그랬고, 그제도 그랬고,
+아마 내일도 그럴 것 같다는 느낌.
+그 느낌이 맞습니다.
+
+왜 그럴까요?
+오늘 이 영상에서 정확히 그 이유를 알게 됩니다.
+그리고 딱 세 가지를 가져가실 겁니다.
+첫째, 왜 이게 반복되는가.
+둘째, 이게 의지력과 전혀 무관한 이유.
+셋째, 오늘 밤 당장 할 수 있는 한 가지.
+자, 시작합니다.
+
+━━━ [캐릭터 소개 — 1:00~2:00] ━━━
+${t.character}를 소개합니다.
+나쁜 사람 아닙니다. 특별히 나약한 사람도 아닙니다.
+그냥 오늘 하루가 조금 지쳐있는, 평범한 사람입니다.
+여러분 주변에도 있고, 어쩌면 지금 이 영상을 보고 계신 분이 바로 그 사람일 수도 있습니다.
+
+${t.scene}
+
+그 순간 감정이 뭔지 아세요?
+${t.emotion}입니다.
+이 감정이 핵심입니다.
+왜냐하면 이 감정 상태에서 우리의 뇌는 완전히 다르게 작동하거든요.
+평소엔 잘 참는 사람도,
+이 감정 상태에서는 저항이 훨씬 어려워집니다.
+
+한 가지 실험 이야기를 드릴게요.
+심리학자들이 사람들에게 어려운 과제를 주고, 그다음 선택을 관찰했습니다.
+판단력을 많이 쓴 사람일수록, 그 다음 선택에서 유혹에 훨씬 더 쉽게 넘어갔습니다.
+의지력이 소모되면, 그다음 저항이 어려워지는 겁니다.
+오늘 하루를 버티고 난 저녁, 딱 그 타이밍에 이 패턴이 찾아오는 건 우연이 아닙니다.
+
+이게 의지력의 문제인 줄 알았는데,
+사실은 감정과 구조가 결합된 문제입니다.
+천천히 풀어드릴게요.
+
+━━━ [손실 장면 — 2:00~3:00] ━━━
+이 장면 다음에 뭐가 일어나는지 생각해본 적 있으세요?
+
+${t.loss}이(가) 사라집니다.
+오늘 하루만 보면 별거 아닌 것 같아요.
+그냥 조금 피곤한 것, 조금 덜 집중한 것.
+괜찮아 보입니다.
+
+근데 이게 한 달이 되면 어떻게 될까요?
+일 년이 되면요?
+
+이 손실이 쌓이면 삶의 질이 통째로 바뀌기 시작합니다.
+그런데 이 손실이 왜 더 무서운지 아세요?
+눈에 잘 안 보이기 때문입니다.
+한 번에 크게 잃는 게 아니라, 매일 조금씩 잃어갑니다.
+그래서 대부분 "나는 괜찮아"라고 생각합니다.
+그 사이에 1년이 지나 있습니다.
+
+그리고 더 큰 문제가 있어요.
+이 손실이 다음 날의 피로를 만들고,
+그 피로가 다시 같은 상황을 만들고,
+같은 상황에서 같은 선택을 하게 됩니다.
+이게 루프입니다.
+루프는 저절로 끊기지 않습니다.
+아무도 개입하지 않으면, 이 루프는 계속됩니다.
+오늘 이 영상이 그 개입입니다.
+
+━━━ [오해 제시 — 3:00~4:00] ━━━
+그럼 이 루프를 어떻게 끊어야 할까요?
+많은 분들이 이렇게 생각하십니다.
+
+"나는 왜 이렇게 의지가 없지."
+"조금만 더 참으면 되는데."
+"다음부터는 진짜 안 그래야지."
+"이번엔 정말로."
+
+근데 이 생각이 얼마나 갔나요?
+3일? 일주일?
+
+이 생각이 문제를 해결하지 못하는 이유가 있습니다.
+이걸 의지력 문제로 정의하면,
+해결책도 의지력 강화가 됩니다.
+더 참자, 더 노력하자.
+
+하지만 의지력으로는 구조를 이길 수 없습니다.
+왜 그런지, 지금부터 보여드리겠습니다.
+
+━━━ [패턴 해부 — 4:00~5:30] ━━━
+진짜 원인이 뭔지 보겠습니다.
+
+${p1}.
+이것이 첫 번째 요소입니다.
+이 상태가 되면 우리 뇌에서 무슨 일이 일어나는지 아세요?
+전두엽, 즉 판단력과 자기 통제를 담당하는 부분의 기능이 떨어집니다.
+대신 편도체, 즉각적인 반응을 담당하는 부분이 더 강하게 작동합니다.
+쉽게 말하면, 이 상태에서는 생각하기 전에 손이 먼저 움직입니다.
+이건 당신이 나약해서가 아닙니다.
+인간의 뇌가 원래 그렇게 설계되어 있는 겁니다.
+
+${p2 ? `그 다음이 두 번째 요소입니다.\n${p2}.\n첫 번째 요소가 문을 열면, 두 번째 요소가 그 안으로 끌어당깁니다.\n혼자서는 버틸 수 있어도,\n두 가지가 함께 작동하면 저항하기가 훨씬 어려워집니다.\n플랫폼은 이걸 정확히 알고 있어요.\n그래서 당신이 취약한 순간에 더 자극적인 것을 먼저 보여줍니다.` : ''}
+
+${p3 ? `세 번째 요소까지 더해지면,\n${p3}.\n이 지점에서는 선택이 이미 일어나 있습니다.\n의식이 "그만해야지"라고 생각하기 전에,\n행동이 먼저 시작됩니다.\n이게 바로 "나도 모르게 또 했다"는 느낌의 정체입니다.` : ''}
+
+결과적으로 ${t.loss}이(가) 쌓이고,
+다음 날 더 취약한 상태가 됩니다.
+루프가 완성됩니다.
+
+━━━ [구조 전환 — 5:30~7:00] ━━━
+이게 왜 구조 문제인지 이제 보이시나요?
+
+구조라는 게 뭔가요?
+내 의지와 무관하게, 특정 행동이 더 쉽게 일어나도록 설계된 환경입니다.
+${t.problem}이(가) 바로 그 구조입니다.
+
+이 구조 안에 있으면, 아무리 강한 의지를 가진 사람도 흔들립니다.
+실제로 연구에서도 확인된 사실입니다.
+의지력은 근육처럼 소모됩니다.
+하루 종일 쓰고 나면 저녁엔 거의 남지 않습니다.
+그 시점에서 구조가 당신을 움직이는 겁니다.
+
+여기서 중요한 포인트 하나.
+환경을 설계하는 사람은 당신의 취약한 순간을 정확히 알고 있습니다.
+유튜브 알고리즘, SNS 피드, 쇼핑앱 알림.
+이것들은 당신이 지쳐있을 때 더 자극적인 걸 먼저 보여주도록 설계되어 있습니다.
+이건 음모론이 아닙니다. 이건 비즈니스 모델입니다.
+그들의 수익은 당신의 체류 시간에서 옵니다.
+그러니 구조가 당신에게 불리하게 설계되어 있는 건 당연한 겁니다.
+
+그렇다면 방향이 바뀌어야 합니다.
+"어떻게 더 강하게 참을까"가 아니라,
+"어떻게 내 구조를 유리하게 바꿀까"로.
+
+전제 자체가 바뀌어야 합니다.
+"나는 왜 이렇게 약한가" → "어떤 구조가 나를 이렇게 만드는가"
+이 질문이 바뀌는 순간, 해결책도 완전히 달라집니다.
+
+자책에서 자기 이해로.
+문제에서 구조로.
+결심에서 설계로.
+
+${t.declaration}
+이 말이 지금 여러분께 드리고 싶은 핵심입니다.
+
+━━━ [신앙적 관점 — 6:30~7:00] ━━━
+신앙의 관점에서 이것을 어떻게 볼 수 있을까요?
+
+자책은 율법적 반응입니다.
+"나는 왜 이렇게 못할까. 나는 왜 이렇게 약할까."
+이 질문은 정죄로 이어집니다.
+정죄는 사람을 더 작아지게 만듭니다.
+
+하지만 하나님이 우리를 보시는 방식은 다릅니다.
+우리의 연약함을 아시면서도, 그 연약함 가운데 찾아오십니다.
+자책이 아니라 이해, 정죄가 아니라 회복.
+이것이 복음의 방향입니다.
+
+${t.declaration}
+이 문장을 신앙의 언어로 다시 읽어보세요.
+우리의 연약함은 고백의 대상이지, 절망의 이유가 아닙니다.
+이 구조를 이해하는 것, 그리고 바꾸려는 시도 자체가 이미 회복의 첫 걸음입니다.
+
+━━━ [재흡입 — 7:00~7:30] ━━━
+잠깐, 여기서 한 가지 짚고 갑니다.
+"그럼 나는 지금까지 왜 못 바꿨을까요?"
+
+이유는 하나입니다.
+구조를 바꾸려 한 게 아니라, 의지를 강화하려 했기 때문입니다.
+같은 구조 안에서 더 강하게 버티는 건, 더 빠르게 소진되는 방법입니다.
+지금부터는 다르게 접근합니다.
+
+━━━ [해결책 — 7:30~9:00] ━━━
+구조를 바꾸는 방법, 거창하지 않습니다.
+오늘 딱 하나만 바꿔봅니다.
+
+→ ${t.action}
+
+이게 왜 효과적인가요?
+이건 의지로 버티는 게 아닙니다.
+트리거가 발동되는 조건 자체를 바꾸는 겁니다.
+구조가 바뀌면, 같은 상황에서 다른 선택이 더 쉬워집니다.
+
+행동경제학에서 말하는 "넛지(nudge)"라는 개념이 있습니다.
+선택 환경을 살짝 바꿔서, 더 나은 선택이 자연스럽게 일어나도록 하는 겁니다.
+거창한 결심이 아니라, 작은 환경 변화가 행동을 바꿉니다.
+${t.action} — 이게 바로 넛지입니다.
+
+처음엔 어색할 수 있습니다.
+그래도 괜찮습니다.
+1일차에는 이것만.
+어색하더라도 실행했으면 성공입니다.
+2일차에는 이것이 조금 더 쉬워집니다.
+3일차, 4일차가 지나면 뇌가 새로운 경로를 만들기 시작합니다.
+신경과학에서는 이걸 "시냅스 연결의 강화"라고 합니다.
+반복할수록 새 경로가 강해지고, 기존 패턴이 약해집니다.
+7일이 지나면 루틴이 됩니다.
+루틴이 되면 의지가 필요 없어집니다.
+그게 구조 변화의 완성입니다.
+
+더 구체적인 방법이 필요하신 분들은,
+아래 보고서에 개인 진단표와 7일 루틴이 담겨 있습니다.
+자신의 트리거를 정확히 파악하고,
+단계적으로 구조를 바꾸는 방법이 거기 있습니다.
+무료 보고서도 있고, 더 깊은 심화 보고서도 있습니다.
+링크는 아래 설명란에 있습니다.
+
+━━━ [세대별 한 마디 — 9:00~9:30] ━━━
+마지막으로, 세대별로 한 마디씩 드리겠습니다.
+
+10~20대 Z세대 분들께 — 환경 설계가 전부입니다. 의지보다 설정이 먼저입니다. 앱 알림을 끄고, 공간을 바꾸세요.
+
+30~40대 분들께 — "왜"를 명확히 하십시오. 이 패턴이 내 삶의 어떤 목표를 방해하는지를 알면 동기가 달라집니다.
+
+40~50대 분들께 — 신앙적 실천과 연결하십시오. 그리고 가족을 구조에 포함시키면 훨씬 강해집니다.
+
+60대 이상 분들께 — 혼자 하지 마세요. 한 사람과 함께 시작하면 완전히 다릅니다.
+
+━━━ [결론 — 9:30~10:00] ━━━
+오늘 이 영상에서 배운 것, 세 가지만 기억하세요.
+
+첫째. 이 패턴은 의지력 문제가 아닙니다.
+${t.problem}이(가) 만들어낸 구조 문제입니다.
+
+둘째. 구조를 바꾸지 않으면 의지로는 한계가 있습니다.
+반대로, 구조를 조금만 바꾸면 의지 없이도 달라집니다.
+
+셋째. 오늘 딱 하나: ${t.action}
+이것만으로 오늘은 충분합니다.
+
+${t.declaration}
+
+자책하지 마세요. 이해하세요.
+이 구조를 이해한 사람은 이미 반은 바꾼 겁니다.
+그리고 오늘 이 영상을 끝까지 보신 분은, 이미 그 이해를 가진 겁니다.
+
+이 영상이 도움이 되셨다면 구독과 좋아요 부탁드립니다.
+보고서 링크는 프로필과 설명란에 있습니다.
+댓글로 여러분의 경험을 나눠주시면 제가 꼭 읽겠습니다.
+다음 영상에서 또 뵙겠습니다.
+[CTA: 구독 / 좋아요 / 댓글 / 보고서 링크]
+`;
+  }
+
+  // 20분 / 20분+
+  const isDeep = dur >= 20;
+  return `━━━━ ${DUR[dur].label} 대본 ━━━━
+주제: ${t.title}
+
+━━━ [오프닝 — 0:00~2:00] ━━━
+${t.scene}
+
+오늘 이 영상은 깁니다.
+하지만 끝까지 보신 분은 이 패턴을 완전히 다르게 보게 될 겁니다.
+준비되셨나요?
+
+━━━ [문제 제기 — 2:00~5:00] ━━━
+${t.character}의 이야기로 시작합니다.
+감정: ${t.emotion}.
+손실: ${t.loss}.
+
+이 장면이 반복되는 이유를 파헤쳐보겠습니다.
+
+━━━ [현상 분석 — 5:00~8:00] ━━━
+현상의 표면을 보면 단순해 보입니다.
+하지만 조금 더 들어가면 구조가 보입니다.
+
+${t.problem}
+
+이것이 패턴을 만드는 3가지 요소입니다.
+
+━━━ [오해와 반전 — 8:00~11:00] ━━━
+많은 사람이 이걸 의지력 문제라고 합니다. 왜 그 생각이 틀렸는지 보여드리겠습니다.
+
+구조가 먼저입니다. 의지는 구조를 이기지 못합니다.
+
+━━━ [심화 구조 분석 — 11:00~15:00] ━━━
+신경과학, 행동경제학, 실제 사례로 이 구조를 해부합니다.
+
+${p1}: 뇌과학적 메커니즘
+${p2 ? p2 + ': 환경 설계의 영향' : ''}
+${p3 ? p3 + ': 감정과 행동의 연결' : ''}
+
+━━━ [전환점 — 15:00~17:00] ━━━
+${t.declaration}
+
+이 한 문장이 모든 것을 바꿉니다.
+자책에서 자기 이해로.
+문제에서 구조로.
+
+━━━ [실천 로드맵 — 17:00~19:00] ━━━
+오늘부터 7일 루틴:
+1일: ${t.action}
+2~7일: 점진적 확장과 기록
+
+세대별 맞춤 전략과 개인 진단표는 보고서에서 제공됩니다.
+
+━━━ [클로징 — 19:00~${dur === 30 ? '25:00' : '20:00'}] ━━━
+${t.declaration}
+
+이 영상을 보신 여러분은 이미 다릅니다.
+구조를 알았으니까요.
+
+보고서 링크: 프로필 / 설명란
+다음 편: [시리즈 다음 주제]
+[CTA: 구독 / 좋아요 / 댓글]
+`;
+}
+
+// ============================================================
+// 이미지 프롬프트 생성
+// ============================================================
+function genPrompts(t) {
+  const isLF = state.type === 'lf';
+  const cfg = isLF ? DUR[state.dur] : {cuts:7};
+  const base = [
+    {tag:'[scene]',    expr:'exhausted and frustrated',     bg:'bedroom at night 11pm, smartphone charger nearby'},
+    {tag:'[loss]',     expr:'furious and desperate',        bg:'dark bedroom, glowing red warning on screen'},
+    {tag:'[truth]',    expr:'resigned and tired',           bg:'dark room, reflection on face'},
+    {tag:'[pattern]',  expr:'trembling with exhaustion',    bg:'nighttime, day-to-night timeline visible'},
+    {tag:'[structure]',expr:'pointing knowingly, calmer',   bg:'soft lighting, thought bubble visible'},
+    {tag:'[action]',   expr:'determined, pointing to door', bg:'bedroom door, charger being moved outside'},
+    {tag:'[cta]',      expr:'calm and dignified',           bg:'warm morning light, report document floating'}
+  ];
+  return Array.from({length:cfg.cuts},(_,i)=>{
+    const c = base[i%base.length];
+    return `컷 ${i+1} ${c.tag}\nA ${c.expr} smartphone character with RECTANGULAR flat smartphone body (NOT cylinder), touchscreen display as the face, ${c.bg}, Pixar-style 3D render, cinematic lighting, 9:16 vertical`;
+  }).join('\n\n');
+}
+
+// ============================================================
+// 가사 생성
+// ============================================================
+function genLyrics(topicNum) {
+  if (LYRICS[topicNum]) return LYRICS[topicNum];
+  const t = TOPICS[topicNum];
+  const placeholder = keys.claude
+    ? '[Claude AI가 생성합니다]'
+    : 'Claude API 키를 설정하면 이 주차의 맞춤 가사가 생성됩니다.';
+  if (!t) {
+    return { Z: placeholder, millennial: placeholder, xgen: placeholder, senior: placeholder };
+  }
+  return {
+    Z:`[Verse 1]\n불 꺼진 방에 빛만 남아있어\n${t.scene.split(',')[0]}\n\n[Chorus]\n강은 흘러가는 곳으로 흘러\n${t.loss}을 잃어가는 밤\n\n[Bridge]\n작은 불씨 하나 끄는 것처럼\n나도 잠시 멈춰도 괜찮아`,
+    millennial:`[Verse 1]\n시계는 자정을 넘어서고 있는데\n${t.scene.split(',')[0]}\n\n[Chorus]\n문은 여기 있는데 왜 못 나가\n내일의 나에게 미안해지는 밤\n\n[Bridge]\n문 하나만 닫으면 돼\n오늘 밤 딱 하나만`,
+    xgen:`[Verse 1]\n광야 같은 밤이 또 찾아와\n쉬어야 할 자리를 잊은 채로\n\n[Chorus]\n샘물이 있는 곳을 알면서도\n오늘 밤 이 손을 내려놓게 하소서\n\n[Bridge]\n광야에도 새벽은 오고\n주님께 이 밤을 맡깁니다`,
+    senior:`[Verse 1]\n노을이 지면 생각나는 것들\n${t.scene.split(',')[0]}\n\n[Chorus]\n바람이 쉬는 곳이 있듯이\n오래된 편안함이 찾아올 거야\n\n[Bridge]\n옛길도 처음엔 낯설었지\n내일 아침 해가 뜨면 알게 될 거야`
+  };
+}
+
+// ============================================================
+// 가사 카드 렌더링 (수정 기능 포함)
+// ============================================================
+function renderLyrics(lyrics) {
+  const gens = [
+    {key:'Z',         badge:'lg-z', label:'Z세대 · 인디팝 BPM75'},
+    {key:'millennial',badge:'lg-m', label:'밀레니얼 · 어쿠스틱 BPM85'},
+    {key:'xgen',      badge:'lg-x', label:'X세대 · CCM BPM70'},
+    {key:'senior',    badge:'lg-s', label:'시니어 · 따뜻한팝 BPM65'}
+  ];
+  const html = `<div class="lyrics-grid">${gens.map(g=>`
+    <div class="lc">
+      <div class="lg-head">
+        <div class="lg-badge ${g.badge}">${g.label}</div>
+        <button class="edit-btn" id="ebtn-${g.key}" onclick="toggleEdit('${g.key}')">✏️ 수정</button>
+      </div>
+      <div class="lyrics-text" id="lt-${g.key}"></div>
+      <textarea class="lyrics-ta" id="lta-${g.key}"></textarea>
+    </div>`).join('')}</div>`;
+  // innerHTML 렌더 후 textContent로 안전하게 가사 삽입
+  setTimeout(()=>{
+    gens.forEach(g=>{
+      const el = document.getElementById('lt-'+g.key);
+      if(el){
+        const text = lyrics[g.key]||'';
+        text.split('\n').forEach((line,i)=>{
+          if(i>0) el.appendChild(document.createElement('br'));
+          el.appendChild(document.createTextNode(line));
+        });
+      }
+    });
+  },0);
+  return html;
+}
+
+function toggleEdit(gen) {
+  const lt  = document.getElementById('lt-'+gen);
+  const lta = document.getElementById('lta-'+gen);
+  const btn = document.getElementById('ebtn-'+gen);
+  if (state.editGen === gen) {
+    state.results.lyrics[gen] = lta.value;
+    lt.textContent = '';
+    lta.value.split('\n').forEach((line,i) => { if(i>0) lt.appendChild(document.createElement('br')); lt.appendChild(document.createTextNode(line)); });
+    lt.style.display = 'block'; lta.classList.remove('vis');
+    btn.textContent = '✏️ 수정'; btn.className = 'edit-btn';
+    state.editGen = null;
+  } else {
+    if (state.editGen) {
+      document.getElementById('lt-'+state.editGen).style.display='block';
+      document.getElementById('lta-'+state.editGen).classList.remove('vis');
+      document.getElementById('ebtn-'+state.editGen).textContent='✏️ 수정';
+      document.getElementById('ebtn-'+state.editGen).className='edit-btn';
+    }
+    lta.value = state.results.lyrics[gen] || lt.innerText;
+    lt.style.display='none'; lta.classList.add('vis');
+    btn.textContent='💾 저장'; btn.className='edit-btn saving';
+    state.editGen = gen;
+  }
+}
+
+// ============================================================
+// 메인 파이프라인
+// ============================================================
+async function runPipeline() {
+  const t = TOPICS[state.topicNum];
+  const isLF = state.type === 'lf';
+  const cfg = isLF ? DUR[state.dur] : {cuts:7, clips:7};
+  state.step = 0;
+  document.getElementById('st-steps').textContent = 0;
+  document.getElementById('progFill').style.width = '0%';
+
+  // 예상 소요 시간 표시
+  const isImg = !isLF || state.method !== 'vid';
+  const isVid = !isLF || state.method !== 'img';
+  let estMin;
+  if (state.type === 'sh') estMin = '20~30';
+  else if (isImg && isVid) estMin = Math.round(cfg.cuts * 3);
+  else if (isImg) estMin = Math.round(cfg.cuts * 1.5);
+  else estMin = Math.round(cfg.cuts * 4);
+  const estBanner = document.querySelector('#panelLF .info-banner') || document.querySelector('.info-banner');
+  if (estBanner) {
+    const oldText = estBanner.innerHTML;
+    estBanner.innerHTML = `<span style="color:var(--a4);font-weight:600;">⏱ 예상 소요 시간: 약 ${estMin}분</span><br>` + oldText;
+    setTimeout(()=>{ estBanner.innerHTML = oldText; }, 180000); // 3분 후 원복
+  }
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  document.getElementById('btnSpinner').style.display = 'block';
+  document.getElementById('btnText').textContent = '실행 중...';
+
+  // 초기화
+  for(let i=1;i<=10;i++){
+    const el=document.getElementById('s'+i);
+    if (!el) continue;
+    el.className='step';
+    el.querySelector('.step-st').className='step-st st-wait';
+    el.querySelector('.step-st').textContent='대기';
+  }
+  updateStepVisibility();
+  state.costs={claude:0,image:0,video:0,voice:0,music:0,sub:0};
+  state.editGen=null;
+  state.results={reportFree:'',reportPaid:'',script:'',prompts:'',lyrics:{},generatedImages:[]};
+  state.generatedVideoUrl = null;
+  state.generatedVoiceUrl = null;
+  state.generatedMusicUrl = null;
+  state.selectedCuts = [];
+  document.getElementById('res-report-free').innerHTML='<div class="result-empty">파이프라인 실행 후 무료 보고서가 표시됩니다.</div>';
+  document.getElementById('res-report-paid').innerHTML='<div class="result-empty">파이프라인 실행 후 유료 보고서가 표시됩니다.</div>';
+  document.getElementById('res-script').innerHTML='<div class="result-empty">대본이 여기 표시됩니다.</div>';
+  document.getElementById('res-prompts').innerHTML='<div class="result-empty">이미지 프롬프트가 여기 표시됩니다.</div>';
+  document.getElementById('res-lyrics').innerHTML='<div class="result-empty">세대별 가사가 여기 표시됩니다.</div>';
+  document.getElementById('res-images').innerHTML='<div class="result-empty">생성된 이미지가 여기 표시됩니다.</div>';
+  document.getElementById('tc-voice').innerHTML='<div class="result-empty">대본 생성 후 음성 편집 화면이 나타납니다.</div>';
+  document.getElementById('tc-music').innerHTML='<div class="result-empty">음악 생성 중...</div>';
+  document.getElementById('res-final').innerHTML='<div class="result-empty">파이프라인 완료 후 최종 합본이 여기 표시됩니다.</div>';
+  ['dl-rfree','dl-rpaid','dl-script','dl-prompts','dl-lyrics'].forEach(id=>document.getElementById(id).style.display='none');
+  // 외부 대본 배지는 유지 (사용자가 적용한 것이므로 파이프라인 재실행에도 보존)
+  // 단, 자동 생성 뷰로 돌아가기
+  setScriptMode('auto');
+
+  const delay=ms=>new Promise(r=>setTimeout(r,ms));
+
+  try {
+    // S1: 보고서
+    setStep(1,'running','무료 + 유료 보고서 생성 중...');
+    await delay(1200);
+    state.results.reportFree = genReport(t,'free');
+    state.results.reportPaid = genReport(t,'paid');
+    document.getElementById('res-report-free').textContent = state.results.reportFree;
+    document.getElementById('res-report-paid').textContent = state.results.reportPaid;
+    document.getElementById('dl-rfree').style.display='inline-flex';
+    document.getElementById('dl-rpaid').style.display='inline-flex';
+    setStep(1,'done','무료 + 유료 보고서 완성');
+    state.costs.claude = RATES.claude; renderCost();
+    enableZipBtn();
+
+    // 보고서 확인 게이트
+    await waitConfirm('tc-report', '보고서를 확인하셨나요? 확인 후 대본 생성으로 넘어갑니다.');
+
+    // S2: 대본 (외부 입력이 있으면 사용, 없으면 자동 생성)
+    const hasExtScript = !!document.getElementById('script-applied-badge')?.classList.contains('visible');
+    if (hasExtScript && state.results.script) {
+      setStep(2,'done','외부 대본 사용 중');
+    } else {
+      setStep(2,'running','7단 구조 대본 생성 중...');
+      await delay(1000);
+      state.results.script = genScript(t);
+      setScriptMode('auto'); // 항상 자동 생성 뷰 표시
+      document.getElementById('res-script').textContent = state.results.script;
+      document.getElementById('dl-script').style.display='inline-flex';
+      setStep(2,'done','대본 생성 완료');
+    }
+
+    // 대본 확인 게이트
+    await waitConfirm('tc-script', '대본을 확인하셨나요? 확인 후 이미지 프롬프트·가사 생성으로 넘어갑니다.');
+
+    // 음성 에디터 탭 준비 (대본 확정 후)
+    setupVoiceEditor(state.results.script);
+
+    // S3: 프롬프트
+    setStep(3,'running',`${cfg.cuts}컷 이미지 프롬프트 생성 중...`);
+    await delay(900);
+    state.results.prompts = genPrompts(t);
+    document.getElementById('res-prompts').textContent = state.results.prompts;
+    document.getElementById('dl-prompts').style.display='inline-flex';
+    setStep(3,'done',`${cfg.cuts}컷 프롬프트 완성`);
+
+    // S4: 가사
+    setStep(4,'running','4세대 은유 가사 생성 중...');
+    await delay(1400);
+    state.results.lyrics = genLyrics(state.topicNum);
+    document.getElementById('res-lyrics').innerHTML = renderLyrics(state.results.lyrics);
+    document.getElementById('dl-lyrics').style.display='inline-flex';
+    setStep(4,'done','4세대 은유 가사 완성');
+
+    // S5: 이미지
+    const needImg = !isLF || state.method !== 'vid';
+    const generatedImages = [];
+    if (needImg) {
+      setStep(5,'running',`Flux Ultra 0/${cfg.cuts}컷 생성 중...`);
+      // 프롬프트 파싱: Claude 형식 [컷N] prompt 또는 genPrompts 형식 "컷 N [tag]\n설명" 둘 다 지원
+      const rawPrStr = state.results.prompts || '';
+      let prompts = rawPrStr.split('\n').filter(l => /^\[컷\d+\]/.test(l.trim())).map(l => l.replace(/^\[컷\d+\]\s*/,'').trim());
+      if (prompts.length === 0) {
+        // genPrompts 형식: 블록별로 분리 후 설명줄 추출
+        prompts = rawPrStr.split(/\n{2,}/).map(block => {
+          const lines = block.split('\n').map(l=>l.trim()).filter(Boolean);
+          return lines.find(l => !l.startsWith('컷 ') && l.length > 10) || lines[lines.length-1] || '';
+        }).filter(Boolean);
+      }
+      prompts = prompts.slice(0, cfg.cuts);
+      const imgGrid = document.getElementById('res-images');
+      imgGrid.innerHTML = `
+        <div style="margin-bottom:10px;display:flex;align-items:center;gap:10px;">
+          <span id="cutSelCount" style="font-size:12px;color:var(--a3);font-weight:600;">✅ 0컷 선택됨</span>
+          <button onclick="selectAllCuts(true)" style="padding:4px 10px;border:1px solid var(--b2);border-radius:6px;background:transparent;color:var(--t2);font-size:11px;cursor:pointer;">전체 선택</button>
+          <button onclick="selectAllCuts(false)" style="padding:4px 10px;border:1px solid var(--b2);border-radius:6px;background:transparent;color:var(--t2);font-size:11px;cursor:pointer;">전체 해제</button>
+        </div>
+        <div class="img-grid" id="imgGridInner">${Array.from({length:cfg.cuts},(_,i)=>`
+          <div class="img-card" id="imgcard${i}" data-selected="true">
+            <div class="img-ph" id="imgph${i}"><div class="cn">컷${i+1}</div><div style="font-size:9px;color:var(--a4)">대기 중</div></div>
+            <div style="display:flex;gap:4px;margin-top:4px;align-items:center;">
+              <label style="font-size:10px;color:var(--t3);display:flex;align-items:center;gap:3px;cursor:pointer;">
+                <input type="checkbox" id="chk${i}" checked onchange="toggleCut(${i},this.checked)" style="width:12px;height:12px;"> 선택
+              </label>
+              <button onclick="regenImage(${i})" style="margin-left:auto;padding:2px 8px;border:1px solid var(--b2);border-radius:5px;background:transparent;color:var(--t2);font-size:10px;cursor:pointer;">🔄</button>
+            </div>
+          </div>`).join('')}
+        </div>`;
+      state.selectedCuts = Array.from({length:cfg.cuts}, (_, i) => i);
+      updateCutSelCount();
+
+      if (keys.replicate) {
+        let doneCount = 0;
+        let firstError = null;
+        for (let i = 0; i < Math.min(prompts.length, cfg.cuts); i++) {
+          const ph = document.getElementById('imgph'+i);
+          if (ph) ph.querySelector('div:last-child').textContent = '생성 중...';
+          setStep(5,'running',`Flux Ultra ${i+1}/${cfg.cuts}컷 생성 중...`);
+          try {
+            const url = await callFluxUltra(prompts[i] || `scene ${i+1}, ${t.scene}, cinematic`);
+            if (url && typeof url === 'string' && url.startsWith('http')) {
+              generatedImages.push(url);
+              if (!state.results.generatedImages) state.results.generatedImages = [];
+              state.results.generatedImages[i] = url;
+              doneCount++;
+              if (ph) ph.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:9px;" onerror="this.parentElement.innerHTML='<div class=cn style=font-size:9px;color:var(--a5)>로드실패</div>'">`;
+            } else {
+              if (!firstError) firstError = '빈 응답 반환됨';
+              if (ph) ph.innerHTML = `<div class="cn" style="font-size:9px;color:var(--a4);">빈응답</div>`;
+            }
+          } catch(e) {
+            if (!firstError) firstError = e.message;
+            if (ph) ph.innerHTML = `<div class="cn" style="font-size:9px;color:var(--a5);">오류<br><span style="font-size:8px;word-break:break-all;">${e.message.slice(0,50)}</span></div>`;
+          }
+        }
+        if (doneCount === 0) {
+          // 오류 원인 분석
+          const errLower = (firstError || '').toLowerCase();
+          let errMsg = '이미지 생성 실패';
+          if (errLower.includes('401') || errLower.includes('unauthorized')) errMsg = 'Replicate API 키 오류 (401)';
+          else if (errLower.includes('402') || errLower.includes('payment') || errLower.includes('billing')) errMsg = 'Replicate 크레딧 부족 (402)';
+          else if (errLower.includes('429') || errLower.includes('rate')) errMsg = 'Replicate 요청 한도 초과 (429)';
+          else if (errLower.includes('422')) errMsg = 'Replicate 입력값 오류 (422)';
+          else if (firstError) errMsg = firstError.slice(0, 60);
+          setStep(5,'warn', errMsg);
+        } else if (doneCount < cfg.cuts) {
+          setStep(5,'done',`${doneCount}/${cfg.cuts}컷 생성 완료 (${cfg.cuts - doneCount}컷 실패)`);
+        } else {
+          setStep(5,'done',`${doneCount}/${cfg.cuts}컷 Flux Ultra 생성 완료`);
+        }
+      } else {
+        // Replicate 키 없음 → Pollinations.ai 무료 폴백 (API 키 불필요)
+        setStep(5,'running',`Pollinations.ai 무료 이미지 생성 중...`);
+        let doneCount = 0;
+        for (let i = 0; i < Math.min(prompts.length, cfg.cuts); i++) {
+          const ph = document.getElementById('imgph'+i);
+          if (ph) ph.querySelector('div:last-child').textContent = '무료 생성 중...';
+          setStep(5,'running',`Pollinations.ai ${i+1}/${cfg.cuts}컷 생성 중...`);
+          try {
+            const url = await callPollinationsImage(prompts[i] || `scene ${i+1}, ${t.scene}, cinematic 9:16`);
+            if (url) {
+              generatedImages.push(url);
+              if (!state.results.generatedImages) state.results.generatedImages = [];
+              state.results.generatedImages[i] = url;
+              doneCount++;
+              if (ph) ph.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:9px;" onerror="this.parentElement.innerHTML='<div class=cn style=font-size:9px;color:var(--a5)>로드실패</div>'">`;
+            }
+          } catch(e) {
+            if (ph) ph.innerHTML = `<div class="cn" style="font-size:9px;color:var(--a5);">오류<br><span style="font-size:8px;">${e.message.slice(0,40)}</span></div>`;
+          }
+        }
+        if (doneCount > 0) {
+          setStep(5,'done',`${doneCount}/${cfg.cuts}컷 Pollinations 생성 완료 (무료)`);
+        } else {
+          setStep(5,'warn','이미지 생성 실패 — Replicate 키 설정 권장');
+        }
+      }
+      state.costs.image = cfg.cuts * RATES.image; renderCost();
+    } else {
+      setStep(5,'skip','영상만 방식 — 이미지 스킵');
+    }
+
+    // S6: 영상 변환 (Replicate WAN 2.1 i2v / minimax t2v)
+    const needVideo = !isLF || state.method !== 'img';
+    if (needVideo) {
+      if (keys.replicate) {
+        setStep(6,'running','minimax i2v 영상 변환 중...');
+        const videoTab = document.getElementById('tc-video');
+        videoTab.innerHTML = `<div class="result-empty">🎬 minimax i2v 영상 생성 중 (최대 5분 소요)...</div>`;
+        try {
+          let videoUrl;
+          // 유효한 이미지 URL 찾기 (undefined/null 슬롯 건너뜀)
+          const firstValidImg = (state.results.generatedImages || []).find(u => u && typeof u === 'string' && u.startsWith('http'));
+          if (firstValidImg) {
+            // 이미지→영상: 첫 번째 유효 이미지 사용
+            const scenePrompt = state.results.prompts?.split('\n').find(l=>l.startsWith('[컷1]'))?.replace('[컷1]','').trim() || t.scene;
+            setStep(6,'running','minimax i2v — 이미지→영상 변환 중 (최대 5분)...');
+            videoUrl = await callReplicateVideo(firstValidImg, scenePrompt);
+          } else {
+            // 이미지 없을 때: 텍스트→영상 폴백
+            setStep(6,'running','minimax t2v — 텍스트→영상 변환 중 (최대 5분)...');
+            videoUrl = await callReplicateT2V(`${t.scene}, cinematic, Korean daily life, emotional, 9:16 vertical`);
+          }
+          if (videoUrl) {
+            state.generatedVideoUrl = videoUrl;
+            setStep(6,'done','minimax i2v 영상 완료');
+            videoTab.innerHTML = `
+              <div>
+                <video controls style="width:100%;max-height:400px;border-radius:12px;background:#000;display:block;" src="${videoUrl}"></video>
+                <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
+                  <a href="${videoUrl}" download="scene1.mp4" style="padding:7px 16px;background:var(--a3);border-radius:8px;color:white;font-size:12px;font-weight:600;text-decoration:none;">⬇ 영상 다운로드</a>
+                  <button onclick="regenVideo()" style="padding:7px 16px;background:var(--s3);border:1px solid var(--b2);border-radius:8px;color:var(--t2);font-size:12px;font-weight:600;cursor:pointer;">🔄 영상 재생성</button>
+                  <span style="font-size:11px;color:var(--t3);">모델: minimax/video-01-live · Replicate</span>
+                </div>
+              </div>`;
+          } else {
+            throw new Error('영상 URL이 반환되지 않았습니다');
+          }
+        } catch(e) {
+          const isTimeout = e.message.includes('타임아웃');
+          setStep(6,'warn', isTimeout ? '영상 생성 타임아웃 (재시도)' : '영상 생성 오류');
+          videoTab.innerHTML = `
+            <div style="padding:16px;background:var(--s2);border:1px solid var(--a4);border-radius:12px;">
+              <div style="color:var(--a4);font-weight:700;margin-bottom:8px;">⚠️ ${isTimeout ? '영상 생성 타임아웃' : '영상 생성 오류'}</div>
+              <div style="color:var(--t2);font-size:12px;margin-bottom:8px;">${e.message}</div>
+              <div style="font-size:11px;color:var(--t3);margin-bottom:12px;">
+                ${isTimeout
+                  ? 'minimax 영상은 최대 5~10분 소요됩니다. 재시도하거나 잠시 후 다시 실행하세요.'
+                  : 'Replicate 크레딧이 부족하거나 모델 오류입니다. <a href="https://replicate.com/account/billing" target="_blank" style="color:var(--a1)">크레딧 확인</a>'}
+              </div>
+              <button onclick="regenVideo()" style="padding:7px 16px;background:var(--a1);border:none;border-radius:8px;color:white;font-size:12px;font-weight:600;cursor:pointer;">🔄 영상 재생성</button>
+            </div>`;
+        }
+      } else {
+        setStep(6,'warn','Replicate 키 필요');
+      }
+      state.costs.video = cfg.clips * RATES.video;
+    } else {
+      setStep(6,'skip','이미지만 방식 — 영상 변환 스킵');
+    }
+    renderCost();
+
+    // S7: 음성 — 추천 2개 자동 생성됨 (setupVoiceEditor에서 처리)
+    const dur = isLF ? state.dur : 0.75;
+    state.costs.voice = dur*0.8*RATES.voice;
+    if (keys.elevenlabs) {
+      setStep(7,'done','추천 목소리 2가지 생성됨 — 음성 탭에서 선택하세요');
+    } else {
+      await delay(300); setStep(7,'warn');
+    }
+
+    // S8: 자막 (Whisper — 생성된 오디오 있을 때)
+    state.costs.sub = dur*0.8*RATES.sub;
+    await delay(300);
+    if (keys.openai) {
+      setStep(8,'done','OpenAI Whisper 준비됨 — 음성 선택 후 자동 실행');
+    } else {
+      setStep(8,'warn');
+    }
+
+    // S9: 음악
+    state.costs.music = isLF ? 4*RATES.music : 1*RATES.music;
+    if (keys.suno) {
+      setStep(9,'running','Suno 음악 생성 중...');
+      try {
+        const result = await callSuno(`${t.title} — 한국 감성 배경음악`);
+        // Suno 음악 URL 추출 시도
+        const musicUrl = result?.data?.[0]?.audio_url || result?.data?.[0]?.stream_audio_url || null;
+        if (musicUrl) state.generatedMusicUrl = musicUrl;
+        setStep(9,'done','Suno 작업 등록됨');
+        document.getElementById('tc-music').innerHTML =
+          `<div class="result-empty" style="color:var(--a3)">✅ Suno 작업 등록됨.<br><pre style="font-size:10px;margin-top:8px;text-align:left;color:var(--t2)">${JSON.stringify(result,null,2).slice(0,300)}</pre>
+          <button onclick="regenMusic()" style="margin-top:12px;padding:7px 16px;background:var(--s3);border:1px solid var(--b2);border-radius:8px;color:var(--t2);font-size:12px;font-weight:600;cursor:pointer;">🔄 음악 재생성</button></div>`;
+      } catch(e) {
+        setStep(9,'warn','Suno 오류 — 수동 제출 필요');
+        const sunoPrompt = `${t.title} — 한국 감성 배경음악`;
+        document.getElementById('tc-music').innerHTML = `
+          <div style="background:var(--s2);border:1px solid var(--a4);border-radius:12px;padding:16px;">
+            <div style="color:var(--a4);font-weight:700;font-size:13px;margin-bottom:8px;">⚠️ Suno API 오류 — 수동 제출 필요</div>
+            <div style="font-size:11px;color:var(--t3);margin-bottom:6px;">${
+              e.message.includes('401') || e.message.includes('Unauthorized')
+                ? '❌ API 키 오류 — apibox.erweima.ai 계정에서 키를 확인하세요'
+                : e.message.includes('CORS') || e.message.includes('fetch')
+                ? '❌ 네트워크 오류 — 브라우저에서 직접 호출이 차단됩니다'
+                : e.message.slice(0,120)
+            }</div>
+            <div style="font-size:10px;color:var(--t4);margin-bottom:12px;">⚠️ Suno 키는 <b>apibox.erweima.ai</b> 서비스 키입니다 (공식 Suno 키 아님)</div>
+            <div style="font-size:12px;color:var(--t2);line-height:1.7;margin-bottom:12px;">
+              아래 프롬프트를 복사하여 <a href="https://suno.com" target="_blank" style="color:var(--a1);">suno.com</a> 에서 직접 생성하세요.
+            </div>
+            <div style="background:var(--s3);border-radius:8px;padding:12px;font-size:11px;color:var(--t1);line-height:1.7;margin-bottom:10px;">
+              <b style="color:var(--a4)">음악 프롬프트:</b><br>${sunoPrompt}<br><br>
+              <b style="color:var(--a4)">장르:</b> Korean ambient gospel &nbsp;|&nbsp; <b style="color:var(--a4)">분위기:</b> 따뜻하고 희망적
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button onclick="navigator.clipboard.writeText(decodeURIComponent('${encodeURIComponent(sunoPrompt)}'))" style="padding:7px 16px;background:var(--a1);border:none;border-radius:8px;color:white;font-size:12px;font-weight:600;cursor:pointer;">📋 프롬프트 복사</button>
+              <button onclick="regenMusic()" style="padding:7px 16px;background:var(--s3);border:1px solid var(--b2);border-radius:8px;color:var(--t2);font-size:12px;font-weight:600;cursor:pointer;">🔄 음악 재생성</button>
+            </div>
+          </div>`;
+      }
+    } else {
+      await delay(300); setStep(9,'warn');
+      document.getElementById('tc-music').innerHTML =
+        '<div class="result-empty">Suno API 키를 설정하면 음악이 생성됩니다.</div>';
+    }
+    renderCost();
+
+    // 영상 탭 안내 (영상 생성 안 된 경우)
+    if (!needVideo) {
+      document.getElementById('res-video').innerHTML = '<div class="result-empty">⏭ 이미지만 방식 선택됨 — 영상 변환이 스킵됩니다.</div>';
+    }
+
+    // S10: 최종 합본
+    if (keys.shotstack) {
+      setStep(10,'running','Shotstack 합본 중...');
+      const finalTab = document.getElementById('tc-final');
+      finalTab.innerHTML = '<div class="result-empty">🎬 최종 영상 합본 중 (최대 5분)...</div>';
+      try {
+        const videoUrl = state.generatedVideoUrl;
+        const voiceUrl = state.generatedVoiceUrl;
+        const musicUrl = state.generatedMusicUrl;
+        const finalUrl = await callShotstack(videoUrl, voiceUrl, musicUrl, state.results.script || '');
+        state.results.finalVideo = finalUrl;
+        setStep(10,'done','최종 영상 완료');
+        finalTab.innerHTML = `
+          <div>
+            <video controls style="width:100%;max-height:500px;border-radius:12px;background:#000;" src="${finalUrl}"></video>
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <a href="${finalUrl}" download="final_video.mp4" style="padding:8px 18px;background:var(--a3);border-radius:8px;color:white;font-size:13px;font-weight:600;text-decoration:none;">⬇ 최종 영상 다운로드</a>
+              <button onclick="recomposeVideo()" style="padding:8px 18px;background:var(--s3);border:1px solid var(--b2);border-radius:8px;color:var(--t2);font-size:13px;font-weight:600;cursor:pointer;">🔄 재합본</button>
+              <span style="font-size:11px;color:var(--t3);">Shotstack · 9:16 · MP4</span>
+            </div>
+          </div>`;
+        showTab('final', document.querySelector('.tab[onclick*="final"]'));
+      } catch(e) {
+        setStep(10,'warn','합본 오류: ' + e.message.slice(0,40));
+        finalTab.innerHTML = `
+          <div style="padding:16px;background:var(--s2);border:1px solid var(--a4);border-radius:12px;">
+            <div style="color:var(--a4);font-weight:700;margin-bottom:8px;">⚠️ Shotstack 오류</div>
+            <div style="color:var(--t2);font-size:12px;margin-bottom:12px;">${e.message}</div>
+            <div style="font-size:11px;color:var(--t3);">Shotstack API 키 확인 또는 <a href="https://shotstack.io" target="_blank" style="color:var(--a1)">shotstack.io</a>에서 직접 생성하세요.</div>
+            <button onclick="recomposeVideo()" style="margin-top:12px;padding:7px 16px;background:var(--a1);border:none;border-radius:8px;color:white;font-size:12px;font-weight:600;cursor:pointer;">🔄 재시도</button>
+          </div>`;
+      }
+    } else {
+      setStep(10,'warn');
+    }
+
+    enableZipBtn();
+
+  } catch(e){ console.error(e); enableZipBtn(); }
+
+  btn.disabled=false;
+  document.getElementById('btnSpinner').style.display='none';
+  document.getElementById('btnText').textContent = isLF ? '▶ 롱폼 파이프라인 실행' : '▶ 쇼츠 파이프라인 실행';
+}
+
+// ============================================================
+// Shotstack API
+// ============================================================
+// ============================================================
+// 자막 클립 생성 (대본 → 시간 분할)
+// ============================================================
+function buildSubtitleClips(script) {
+  if (!script) return [];
+  // 헤더·태그 제거 후 문장 분리
+  const clean = script
+    .replace(/━+[^\n]*/g, '')
+    .replace(/\[.*?\]/g, '')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
+  // 마침표/느낌표/물음표/쉼표로 분리, 10자 이상만
+  const sentences = clean.split(/(?<=[.!?。,\n])\s*/).filter(s => s.trim().length >= 6);
+  const charsPerSec = 3.5; // 한국어 낭독 속도
+  let t = 0;
+  return sentences.slice(0, 40).map(s => {
+    const text = s.trim().slice(0, 28); // 한 줄 최대 28자
+    const dur = Math.min(Math.max(text.length / charsPerSec, 1.5), 5);
+    const clip = {
+      asset: {
+        type: 'title',
+        text,
+        style: 'subtitle',
+        size: 'small',
+        color: '#FFFFFF',
+        background: 'rgba(0,0,0,0.65)',
+        position: 'bottom'
+      },
+      start: t,
+      length: dur,
+      transition: { in: 'fade', out: 'fade' }
+    };
+    t += dur;
+    return clip;
+  });
+}
+
+// ============================================================
+// Shotstack API — 영상+음성+배경음악+자막 합본
+// ============================================================
+async function callShotstackWithEndpoint(endpoint, pollBase, videoUrl, voiceUrl, musicUrl, script) {
+
+  const tracks = [];
+
+  // 트랙1: 영상 or 검정 배경
+  const videoClip = videoUrl
+    ? { asset: { type: 'video', src: videoUrl }, start: 0, length: 60, fit: 'crop', position: 'center' }
+    : { asset: { type: 'image', src: 'https://via.placeholder.com/1080x1920/111111/111111' }, start: 0, length: 60 };
+  tracks.push({ clips: [videoClip] });
+
+  // 트랙2: 자막 (대본 분할)
+  const subClips = buildSubtitleClips(script);
+  if (subClips.length > 0) tracks.push({ clips: subClips });
+
+  // 트랙3: 배경음악 (볼륨 15%)
+  if (musicUrl) {
+    tracks.push({ clips: [{ asset: { type: 'audio', src: musicUrl, volume: 0.15 }, start: 0, length: 60 }] });
+  }
+
+  // 트랙4: 음성 나레이션 (볼륨 100%)
+  if (voiceUrl) {
+    tracks.push({ clips: [{ asset: { type: 'audio', src: voiceUrl, volume: 1 }, start: 0, length: 60 }] });
+  }
+
+  const payload = {
+    timeline: { background: '#000000', tracks },
+    output: { format: 'mp4', resolution: 'hd', aspectRatio: '9:16', fps: 24 }
+  };
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'x-api-key': keys.shotstack, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) { const e = await res.text(); throw new Error(`Shotstack ${res.status}: ${e.slice(0,120)}`); }
+  const data = await res.json();
+  const renderId = data.response?.id;
+  if (!renderId) throw new Error('Shotstack render ID 없음: ' + JSON.stringify(data).slice(0,80));
+
+  // 완료 polling (최대 5분)
+  const pollUrl = `${pollBase}/${renderId}`;
+  for (let i = 0; i < 150; i++) {
+    await new Promise(r => setTimeout(r, 2000));
+    const poll = await fetch(pollUrl, { headers: { 'x-api-key': keys.shotstack } });
+    const pd = await poll.json();
+    const st = pd.response?.status;
+    if (st === 'done') return pd.response.url;
+    if (st === 'failed') throw new Error('Shotstack 렌더 실패: ' + (pd.response?.error || ''));
+  }
+  throw new Error('Shotstack 타임아웃 (5분)');
+}
+
+// callShotstack: stage 먼저 시도, 403이면 v1(production) 자동 재시도
+async function callShotstack(videoUrl, voiceUrl, musicUrl, script) {
+  const STAGE = 'https://api.shotstack.io/stage/render';
+  const V1    = 'https://api.shotstack.io/v1/render';
+  try {
+    return await callShotstackWithEndpoint(STAGE, 'https://api.shotstack.io/stage/render', videoUrl, voiceUrl, musicUrl, script);
+  } catch(e) {
+    if (e.message.includes('403')) {
+      console.warn('Shotstack stage 403 → v1(production) 재시도');
+      return await callShotstackWithEndpoint(V1, 'https://api.shotstack.io/v1/render', videoUrl, voiceUrl, musicUrl, script);
+    }
+    throw e;
+  }
+}
+
+async function recomposeVideo() {
+  if (!keys.shotstack) { alert('Shotstack API 키를 입력하세요.'); return; }
+  const finalTab = document.getElementById('tc-final');
+  finalTab.innerHTML = '<div class="result-empty">🔄 재합본 중...</div>';
+  setStep(10,'running','재합본 중...');
+  try {
+    const finalUrl = await callShotstack(
+      state.generatedVideoUrl,
+      state.generatedVoiceUrl,
+      state.generatedMusicUrl,
+      state.results.script || ''
+    );
+    state.results.finalVideo = finalUrl;
+    setStep(10,'done','재합본 완료');
+    finalTab.innerHTML = `
+      <div>
+        <video controls style="width:100%;max-height:500px;border-radius:12px;background:#000;" src="${finalUrl}"></video>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="${finalUrl}" download="final_video.mp4" style="padding:8px 18px;background:var(--a3);border-radius:8px;color:white;font-size:13px;font-weight:600;text-decoration:none;">⬇ 최종 영상 다운로드</a>
+          <button onclick="recomposeVideo()" style="padding:8px 18px;background:var(--s3);border:1px solid var(--b2);border-radius:8px;color:var(--t2);font-size:13px;font-weight:600;cursor:pointer;">🔄 재합본</button>
+        </div>
+      </div>`;
+  } catch(e) {
+    setStep(10,'warn','재합본 오류');
+    finalTab.innerHTML = `<div class="result-empty" style="color:var(--a5);">⚠️ ${e.message}</div>`;
+  }
+}
+
+async function regenVideo() {
+  if (!keys.replicate) { alert('Replicate API 키가 필요합니다.'); return; }
+  const t = TOPICS[state.topicNum];
+  const videoTab = document.getElementById('tc-video');
+  videoTab.innerHTML = '<div class="result-empty">🔄 영상 재생성 중...</div>';
+  try {
+    let videoUrl;
+    const imgs = state.results.generatedImages || [];
+    const firstImg = imgs.find(u => u && typeof u === 'string' && u.startsWith('http'));
+    if (firstImg) {
+      const scenePrompt = state.results.prompts?.split('\n').find(l=>l.startsWith('[컷1]'))?.replace('[컷1]','').trim() || t.scene;
+      videoUrl = await callReplicateVideo(firstImg, scenePrompt);
+    } else {
+      videoUrl = await callReplicateT2V(`${t.scene}, cinematic, Korean daily life, 9:16 vertical`);
+    }
+    if (videoUrl) {
+      state.generatedVideoUrl = videoUrl;
+      videoTab.innerHTML = `
+        <div>
+          <video controls style="width:100%;max-height:400px;border-radius:12px;background:#000;display:block;" src="${videoUrl}"></video>
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
+            <a href="${videoUrl}" download="scene1.mp4" style="padding:7px 16px;background:var(--a3);border-radius:8px;color:white;font-size:12px;font-weight:600;text-decoration:none;">⬇ 영상 다운로드</a>
+            <button onclick="regenVideo()" style="padding:7px 16px;background:var(--s3);border:1px solid var(--b2);border-radius:8px;color:var(--t2);font-size:12px;font-weight:600;cursor:pointer;">🔄 재생성</button>
+          </div>
+        </div>`;
+    }
+  } catch(e) {
+    videoTab.innerHTML = `<div class="result-empty" style="color:var(--a5);">⚠️ 재생성 오류: ${e.message}</div>`;
+  }
+}
+
+async function regenMusic() {
+  if (!keys.suno) { alert('Suno API 키가 필요합니다.'); return; }
+  const t = TOPICS[state.topicNum];
+  const musicTab = document.getElementById('tc-music');
+  musicTab.innerHTML = '<div class="result-empty">🔄 음악 재생성 중...</div>';
+  setStep(9,'running','Suno 음악 재생성 중...');
+  try {
+    const result = await callSuno(`${t.title} — 한국 감성 배경음악`);
+    const musicUrl = result?.data?.[0]?.audio_url || result?.data?.[0]?.stream_audio_url || null;
+    if (musicUrl) state.generatedMusicUrl = musicUrl;
+    setStep(9,'done','Suno 작업 등록됨');
+    musicTab.innerHTML = `<div class="result-empty" style="color:var(--a3)">✅ Suno 작업 등록됨.<br><pre style="font-size:10px;margin-top:8px;text-align:left;color:var(--t2)">${JSON.stringify(result,null,2).slice(0,300)}</pre>
+      <button onclick="regenMusic()" style="margin-top:12px;padding:7px 16px;background:var(--s3);border:1px solid var(--b2);border-radius:8px;color:var(--t2);font-size:12px;font-weight:600;cursor:pointer;">🔄 음악 재생성</button></div>`;
+  } catch(e) {
+    setStep(9,'warn','Suno 오류');
+    musicTab.innerHTML = `<div class="result-empty" style="color:var(--a5);">⚠️ 재생성 오류: ${e.message}
+      <button onclick="regenMusic()" style="margin-top:12px;padding:7px 16px;background:var(--s3);border:1px solid var(--b2);border-radius:8px;color:var(--t2);font-size:12px;font-weight:600;cursor:pointer;display:block;">🔄 재시도</button></div>`;
+  }
+}
+
+async function regenImage(i) {
+  const ph = document.getElementById('imgph'+i);
+  if (!ph) return;
+  if (!keys.replicate) { alert('Replicate API 키가 필요합니다.'); return; }
+  ph.innerHTML = `<div class="cn" style="font-size:9px;color:var(--a1);">생성 중...</div>`;
+  try {
+    const rawStr = state.results.prompts || '';
+    let prompts = rawStr.split('\n').filter(l=>/^\[컷\d+\]/.test(l.trim())).map(l=>l.replace(/^\[컷\d+\]\s*/,'').trim());
+    if (prompts.length === 0) {
+      prompts = rawStr.split(/\n{2,}/).map(b => { const ls=b.split('\n').map(l=>l.trim()).filter(Boolean); return ls.find(l=>!l.startsWith('컷 ')&&l.length>10)||ls[ls.length-1]||''; }).filter(Boolean);
+    }
+    const t = TOPICS[state.topicNum];
+    const url = await callFluxUltra(prompts[i] || `scene ${i+1}, ${t.scene}, cinematic, 9:16 vertical`);
+    if (url && typeof url === 'string' && url.startsWith('http')) {
+      if (!state.results.generatedImages) state.results.generatedImages = [];
+      state.results.generatedImages[i] = url;
+      ph.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:9px;" onerror="this.parentElement.innerHTML='<div class=cn style=font-size:9px>로드실패</div>'">`;
+    } else {
+      ph.innerHTML = `<div class="cn" style="font-size:9px;color:var(--a4);">빈응답</div>`;
+    }
+  } catch(e) {
+    ph.innerHTML = `<div class="cn" style="font-size:9px;color:var(--a5);">오류: ${e.message.slice(0,30)}</div>`;
+  }
+}
+
+function toggleCut(i, checked) {
+  if (checked) {
+    if (!state.selectedCuts.includes(i)) state.selectedCuts.push(i);
+  } else {
+    state.selectedCuts = state.selectedCuts.filter(x => x !== i);
+  }
+  updateCutSelCount();
+}
+
+function selectAllCuts(sel) {
+  const cuts = state.results.generatedImages?.length || 0;
+  state.selectedCuts = sel ? Array.from({length:cuts},(_,i)=>i) : [];
+  for (let i = 0; i < cuts; i++) {
+    const chk = document.getElementById('chk'+i);
+    if (chk) chk.checked = sel;
+  }
+  updateCutSelCount();
+}
+
+function updateCutSelCount() {
+  const el = document.getElementById('cutSelCount');
+  if (el) el.textContent = `✅ ${state.selectedCuts.length}컷 선택됨`;
+}
+
+// ============================================================
+// 다운로드
+// ============================================================
+function dl(type) {
+  let content='', filename='';
+  if(type==='script'){ content=state.results.script; filename='대본.txt'; }
+  else if(type==='prompts'){ content=state.results.prompts; filename='이미지_프롬프트.txt'; }
+  else if(type==='lyrics'){
+    const map={Z:'Z세대',millennial:'밀레니얼',xgen:'X세대',senior:'시니어'};
+    content=Object.entries(map).map(([k,l])=>`=== ${l} ===\n${state.results.lyrics[k]||''}`).join('\n\n');
+    filename='세대별_가사(은유버전).txt';
+  }
+  blob_dl(content, filename);
+}
+
+function dlReport(type) {
+  const content = type==='free' ? state.results.reportFree : state.results.reportPaid;
+  blob_dl(content, type==='free' ? '무료보고서.txt' : '유료보고서.txt');
+}
+
+function blob_dl(content, filename) {
+  const a=document.createElement('a');
+  const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));
+  a.href=url; a.download=filename; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function enableZipBtn() {
+  const hasAny = state.results.reportFree || state.results.script || state.results.prompts ||
+    (state.results.generatedImages || []).some(Boolean);
+  const zb = document.getElementById('zipBtn');
+  if (!zb) return;
+  if (hasAny) {
+    zb.disabled = false;
+    zb.style.opacity = '1';
+    zb.style.cursor = 'pointer';
+    zb.style.color = 'var(--t1)';
+    zb.style.borderColor = 'var(--a3)';
+  }
+}
+
+async function downloadZip() {
+  if (typeof JSZip === 'undefined') { alert('JSZip 로드 실패. 인터넷 연결을 확인하세요.'); return; }
+  const zip = new JSZip();
+  const t = TOPICS[state.topicNum];
+  const prefix = t ? t.title.replace(/\s+/g,'_').slice(0,20) : 'content';
+  if (state.results.reportFree) zip.file('report_free.txt', state.results.reportFree);
+  if (state.results.reportPaid) zip.file('report_paid.txt', state.results.reportPaid);
+  if (state.results.script) zip.file('script.txt', state.results.script);
+  if (state.results.prompts) zip.file('prompts.txt', state.results.prompts);
+  if (state.results.lyrics) {
+    const ly = state.results.lyrics;
+    const ltext = ['Z세대','밀레니얼','X세대','시니어'].map((g,i)=>{
+      const k = ['Z','millennial','xgen','senior'][i];
+      return `[${g}]\n${ly[k]||''}`;
+    }).join('\n\n');
+    zip.file('lyrics.txt', ltext);
+  }
+  // 이미지 다운로드
+  const imgs = state.results.generatedImages || [];
+  const imgFolder = zip.folder('images');
+  const btn = document.getElementById('zipBtn');
+  if (btn) btn.textContent = '📦 이미지 다운로드 중...';
+  for (let i = 0; i < imgs.length; i++) {
+    if (!imgs[i]) continue;
+    try {
+      const resp = await fetch(imgs[i]);
+      const blob = await resp.blob();
+      imgFolder.file(`cut_${String(i+1).padStart(2,'0')}.webp`, blob);
+    } catch(e) { /* 개별 이미지 실패 무시 */ }
+  }
+  if (btn) btn.textContent = '📦 ZIP 생성 중...';
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${prefix}_pipeline.zip`;
+  a.click();
+  if (btn) btn.textContent = '📦 전체 다운로드 (ZIP)';
+}
+
+// ============================================================
+// topics.json 동적 로드 (localhost 환경) — file:// 에서는 내장 데이터 사용
+// ============================================================
+async function loadTopics() {
+  try {
+    const res = await fetch('./topics.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    // 숫자 키로 변환
+    const converted = {};
+    Object.keys(data).forEach(k => { converted[parseInt(k)] = data[k]; });
+    TOPICS = converted;
+    // 주제 선택 드롭다운 재구성
+    const sel = document.getElementById('topicSel');
+    if (sel) {
+      sel.innerHTML = Object.entries(TOPICS).map(([k,t]) =>
+        `<option value="${k}">${k}주차. ${t.title}</option>`
+      ).join('');
+    }
+    console.info(`topics.json 로드 완료 — ${Object.keys(TOPICS).length}개 주제`);
+  } catch(e) {
+    console.info('topics.json 로드 실패, 내장 데이터 사용:', e.message);
+  }
+}
+
+// ============================================================
+// 초기화
+// ============================================================
+loadKeys();
+loadTopics().then(() => {
+  onTopicChange();
+});
+selMethod('imgvid');   // 기본값: 이미지+영상
+updateCostEst();
+updateLFInfo();
+</script>
+</body>
+</html>
