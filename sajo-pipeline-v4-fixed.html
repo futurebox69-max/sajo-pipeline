@@ -2658,7 +2658,8 @@ async function runPipeline() {
         const videoUrl = state.generatedVideoUrl;
         const voiceUrl = state.generatedVoiceUrl;
         const musicUrl = state.generatedMusicUrl;
-        const finalUrl = await callShotstack(videoUrl, voiceUrl, musicUrl, state.results.script || '');
+        const imageUrls = (state.results.generatedImages || []).filter(u => u && typeof u === 'string' && u.startsWith('http'));
+        const finalUrl = await callShotstack(videoUrl, voiceUrl, musicUrl, state.results.script || '', imageUrls);
         state.results.finalVideo = finalUrl;
         setStep(10,'done','최종 영상 완료');
         finalTab.innerHTML = `
@@ -2737,15 +2738,29 @@ function buildSubtitleClips(script) {
 // ============================================================
 // Shotstack API — 영상+음성+배경음악+자막 합본
 // ============================================================
-async function callShotstackWithEndpoint(endpoint, pollBase, videoUrl, voiceUrl, musicUrl, script) {
+async function callShotstackWithEndpoint(endpoint, pollBase, videoUrl, voiceUrl, musicUrl, script, imageUrls = []) {
 
   const tracks = [];
+  const totalLen = 60;
 
-  // 트랙1: 영상 or 검정 배경
-  const videoClip = videoUrl
-    ? { asset: { type: 'video', src: videoUrl }, start: 0, length: 60, fit: 'crop', position: 'center' }
-    : { asset: { type: 'image', src: 'https://via.placeholder.com/1080x1920/111111/111111' }, start: 0, length: 60 };
-  tracks.push({ clips: [videoClip] });
+  // 트랙1: 영상 > 이미지 슬라이드쇼 > 검정 배경 순으로 선택
+  if (videoUrl) {
+    tracks.push({ clips: [{ asset: { type: 'video', src: videoUrl }, start: 0, length: totalLen, fit: 'crop', position: 'center' }] });
+  } else if (imageUrls.length > 0) {
+    // 이미지 슬라이드쇼 — 각 이미지를 균등하게 배분
+    const perImg = Math.max(2, Math.floor(totalLen / imageUrls.length));
+    const imgClips = imageUrls.map((src, i) => ({
+      asset: { type: 'image', src },
+      start: i * perImg,
+      length: perImg,
+      fit: 'cover',
+      position: 'center',
+      effect: i % 2 === 0 ? 'zoomIn' : 'zoomOut'
+    }));
+    tracks.push({ clips: imgClips });
+  } else {
+    tracks.push({ clips: [{ asset: { type: 'image', src: 'https://via.placeholder.com/1080x1920/111111/111111' }, start: 0, length: totalLen }] });
+  }
 
   // 트랙2: 자막 (대본 분할)
   const subClips = buildSubtitleClips(script);
@@ -2790,15 +2805,15 @@ async function callShotstackWithEndpoint(endpoint, pollBase, videoUrl, voiceUrl,
 }
 
 // callShotstack: stage 먼저 시도, 403이면 v1(production) 자동 재시도
-async function callShotstack(videoUrl, voiceUrl, musicUrl, script) {
+async function callShotstack(videoUrl, voiceUrl, musicUrl, script, imageUrls = []) {
   const STAGE = 'https://api.shotstack.io/stage/render';
   const V1    = 'https://api.shotstack.io/v1/render';
   try {
-    return await callShotstackWithEndpoint(STAGE, 'https://api.shotstack.io/stage/render', videoUrl, voiceUrl, musicUrl, script);
+    return await callShotstackWithEndpoint(STAGE, 'https://api.shotstack.io/stage/render', videoUrl, voiceUrl, musicUrl, script, imageUrls);
   } catch(e) {
     if (e.message.includes('403')) {
       console.warn('Shotstack stage 403 → v1(production) 재시도');
-      return await callShotstackWithEndpoint(V1, 'https://api.shotstack.io/v1/render', videoUrl, voiceUrl, musicUrl, script);
+      return await callShotstackWithEndpoint(V1, 'https://api.shotstack.io/v1/render', videoUrl, voiceUrl, musicUrl, script, imageUrls);
     }
     throw e;
   }
