@@ -718,9 +718,15 @@ function replicateOutput(output) {
 async function callPollinationsImage(prompt) {
   const encoded = encodeURIComponent(prompt.slice(0, 400));
   const url = `https://image.pollinations.ai/prompt/${encoded}?width=576&height=1024&model=flux&nologo=true&seed=${Date.now()}`;
-  // URL만 반환 — 로드 검증 없이 <img src>로 직접 표시
-  // (Image() 로드 검증은 file:// 환경에서 오류를 유발하므로 제거)
-  await delay(2000); // Pollinations 서버 요청 시작 대기
+  // new Image()로 미리 로드 → 브라우저 캐시에 저장 → <img src>는 캐시 사용
+  // crossOrigin 없음 — tainted resource이지만 display는 가능, CORS 차단 없음
+  await new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = resolve;
+    img.onerror = () => reject(new Error('Pollinations 로드 실패'));
+    img.src = url;
+    setTimeout(() => reject(new Error('Pollinations 타임아웃')), 90000); // 90초 대기
+  });
   return url;
 }
 
